@@ -1,0 +1,89 @@
+# RustWall
+
+An original, open-source, **ultra-lightweight Live Wallpaper Engine for Windows 10/11** written in **Rust**.
+
+Built for **near-zero RAM overhead**, **smooth 60 FPS GPU rendering**, and **universal Windows 10/11 compatibility** (including **Windows 11 24H2 / 25H2 Build 26100–26300+**) — packaged as a single standalone `RustWall.exe` with the Rust gear logo.
+
+---
+
+## Download & Install (Windows 10/11)
+
+Grab the latest release from [GitHub Releases](https://github.com/amith99-99/rustwall/releases/latest):
+- **`RustWall-Setup-v1.1.2.exe`** — Recommended installer (Start Menu, Desktop shortcut, optional Start with Windows, clean uninstaller)
+- **`RustWall.exe`** — Standalone portable executable
+
+---
+
+## What's New in v1.1.2
+- **Windows App Installer (`RustWall-Setup-v1.1.0.exe`)**: Proper Windows installer with Start Menu & Desktop shortcuts, optional Start with Windows, clean Add/Remove Programs uninstaller, and custom Rust gear logo.
+- **GitHub Releases Auto-Updater** *(native Windows `WinHTTP` — 0 extra bloat!)*: Enter your `owner/repo` in **Updates & About**, auto-check on startup, view release notes, and one-click Download & Install.
+- **7 Pro Desktop Widgets** *(Direct2D/DirectWrite)*:
+  1. **Digital Clock & Date** (`Minimal`, `Glass Card`, `Neon Glow` + optional seconds & `12h/24h`)
+  2. **Minimalist Analog Clock Dial** (smooth sweeping Rust-orange second hand)
+  3. **System Stats Glass Card** (live `CPU %` & `RAM %` with colored progress bars)
+  4. **Battery & Power Pill** (charging indicator / AC Power)
+  5. **Mini Month Calendar Card** (today highlighted in Rust orange)
+  6. **Now Playing Media Pill** (live Spotify, YouTube, Chrome, VLC via Windows SMTC)
+  7. **Auto Greeting Banner** (`Good Morning / Afternoon / Evening / Night`)
+  - Plus **Real-Time Audio Visualizer** (`Classic Bars` or symmetric `Mirror Center`!)
+
+---
+
+## Features
+
+- **8 Built-in Live GPU Shaders** *(Direct3D 11 HLSL — 0 external files, tiny RAM)*
+  - **Rust Forge** (signature glowing rotating Rust gear & rising copper embers)
+  - **Aurora Borealis** (northern lights over starry arctic mountains)
+  - **Synthwave Grid** (retro neon sun & moving perspective grid)
+  - **Cosmic Nebula** (swirling nebula + 3-layer parallax starfield)
+  - **Liquid Silk** (iridescent flowing satin plasma waves)
+  - **Matrix Rain** (multi-layer cascading digital phosphor streams)
+  - **Fireflies Bokeh** (warm floating midnight embers)
+  - **Audio Spectrum** (real-time music-reactive wave & circular core)
+- **Hardware Video Wallpapers** (`MP4`, `MOV`, `MKV`, `WMV`, `AVI`, `M4V`, `WebM`) using built-in **Windows Media Foundation (`IMFMediaEngine`)** — **no FFmpeg download/bloat required!**
+- **Images & Animated GIFs** (`PNG`, `JPG`, `JPEG`, `BMP`, `WebP`, `GIF`) with aspect-fit modes (`Fill`, `Fit`, `Stretch`, `Center`) and optional **Ken Burns** motion.
+- **Desktop Overlay Widgets** *(crisp Direct2D/DirectWrite)*:
+  - Clock & Date (`12h`/`24h`, any corner or center)
+  - Live System Stats pill (`CPU %` & `RAM %`)
+  - Real-time **WASAPI Loopback Audio Visualizer** (works with Spotify, YouTube, Chrome, games!)
+- **Live Effects & Grading**: Speed, Brightness, Contrast, Saturation, Hue Shift, Mouse Parallax, FPS Cap (`15 / 24 / 30 / 60 / 120 / Max`).
+- **Multi-Monitor Support**: Same on all, Different per monitor, or Span across virtual desktop.
+- **Smart Power Pause**: Automatically pauses on fullscreen games/apps, maximized windows (optional), battery saver / `<40%` battery, and lock screen.
+- **Playlist Auto-Rotation**: Rotate wallpapers every `1m` to `6h` with optional shuffle (OLED friendly).
+- **Split-Process Architecture (0 MB Idle UI RAM)**: Closing the Studio window completely exits the GUI process while the pure Win32/D3D11 engine keeps running smoothly from the system tray.
+- **Portable Mode**: Drop an empty `portable.txt` file next to `RustWall.exe` to store config alongside the binary.
+
+---
+
+## Usage
+
+Simply double-click **`RustWall.exe`**.
+
+- Launches the background wallpaper daemon in the system tray (Rust gear icon) and opens **RustWall Studio**.
+- Close **RustWall Studio** anytime — your wallpaper keeps running at minimal RAM. Double-click the tray icon to reopen.
+- Right-click the tray icon for quick actions (Pause/Resume, Next Wallpaper, Mute, Start with Windows, Exit).
+- CLI flags: `--ui`, `--daemon-only`, `--next`, `--pause`, `--resume`, `--exit`.
+
+---
+
+## Build from Source
+
+Prerequisites:
+- Windows 10/11
+- Rust stable toolchain (`x86_64-pc-windows-msvc`)
+- Visual Studio Build Tools (MSVC C++ + Windows SDK)
+
+```powershell
+# Optional: regenerate multi-resolution Rust logo .ico & .png
+python scripts/make_icon.py
+
+# Build optimized release binary
+cargo build --release
+# Output: target\release\RustWall.exe
+```
+
+---
+
+## License
+
+MIT License — see [LICENSE](LICENSE).

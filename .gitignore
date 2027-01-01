@@ -1,0 +1,7 @@
+/target
+/dist
+/*.exe
+/*.WebView2
+*.pdb
+*.log
+config.local.json

@@ -1,0 +1,350 @@
+//! RustWall Studio — Apple macOS Sequoia + Wallpaper Engine Pro 3-pane Control Panel.
+//! Powered by native Windows WebView2 (via `wry` + `tao`) in the `--ui` child process.
+//! Closing the window exits this process completely → 0 MB idle UI RAM & VRAM!
+
+use crate::config::{AppConfig, WallpaperItem, WallpaperKind};
+use crate::icon;
+use crate::ipc::{self, IpcCommand};
+use crate::updater::{self, UpdateInfo};
+use crate::win::autostart;
+use crate::win::monitors;
+use serde::Deserialize;
+use std::collections::HashMap;
+use std::path::Path;
+use tao::dpi::LogicalSize;
+use tao::event::{Event, WindowEvent};
+use tao::event_loop::{ControlFlow, EventLoopBuilder};
+use tao::platform::windows::WindowExtWindows;
+use tao::window::WindowBuilder;
+use windows::Win32::Foundation::HWND;
+use windows::Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWA_USE_IMMERSIVE_DARK_MODE};
+use wry::{DragDropEvent, WebContext, WebViewBuilder};
+
+const STUDIO_HTML: &str = include_str!("studio.html");
+
+#[derive(Debug)]
+enum UserEvent {
+    Ipc(String),
+    DroppedFiles(Vec<std::path::PathBuf>),
+    DragHover(bool),
+    UpdateResult(Result<UpdateInfo, String>),
+    UpdateInstallResult(Result<String, String>),
+}
+
+#[derive(Deserialize)]
+struct UiMsg {
+    #[serde(rename = "type")]
+    kind: String,
+    #[serde(default)]
+    config: Option<AppConfig>,
+    #[serde(default)]
+    id: Option<String>,
+    #[serde(default)]
+    enabled: Option<bool>,
+    #[serde(default)]
+    repo: Option<String>,
+    #[serde(default)]
+    update_info: Option<UpdateInfo>,
+}
+
+fn enable_dark_titlebar(hwnd_raw: isize) {
+    unsafe {
+        let dark: i32 = 1;
+        let _ = DwmSetWindowAttribute(
+            HWND(hwnd_raw as *mut _),
+            DWMWA_USE_IMMERSIVE_DARK_MODE,
+            &dark as *const i32 as *const _,
+            std::mem::size_of::<i32>() as u32,
+        );
+    }
+}
+
+fn generate_thumb_url(item: &WallpaperItem) -> Option<String> {
+    if !matches!(item.kind, WallpaperKind::Image | WallpaperKind::Gif) {
+        return None;
+    }
+    let path = Path::new(&item.path);
+    if !path.exists() {
+        return None;
+    }
+    let img = image::ImageReader::open(path)
+        .ok()?
+        .with_guessed_format()
+        .ok()?
+        .decode()
+        .ok()?;
+    let thumb = img.thumbnail(320, 200).to_rgb8();
+    let mut buf = Vec::new();
+    let mut cursor = std::io::Cursor::new(&mut buf);
+    thumb.write_to(&mut cursor, image::ImageFormat::Jpeg).ok()?;
+    Some(format!("data:image/jpeg;base64,{}", icon::encode_base64(&buf)))
+}
+
+fn build_init_payload(cfg: &AppConfig) -> String {
+    let mut thumbs: HashMap<String, String> = HashMap::new();
+    for item in &cfg.library {
+        if let Some(url) = generate_thumb_url(item) {
+            thumbs.insert(item.id.clone(), url);
+        }
+    }
+    let payload = serde_json::json!({
+        "cfg": cfg,
+        "version": updater::CURRENT_VERSION,
+        "monitors": monitors::list_monitors(),
+        "engine_running": ipc::find_daemon_window().is_some(),
+        "config_path": AppConfig::config_path().to_string_lossy().to_string(),
+        "logo": icon::icon_data_url(),
+        "thumbs": thumbs,
+    });
+    payload.to_string()
+}
+
+pub fn run_ui() {
+    let event_loop = EventLoopBuilder::<UserEvent>::with_user_event().build();
+    let proxy_ipc = event_loop.create_proxy();
+    let proxy_drop = event_loop.create_proxy();
+    let proxy_upd = event_loop.create_proxy();
+
+    let window = WindowBuilder::new()
+        .with_title("RustWall Studio")
+        .with_inner_size(LogicalSize::new(1260.0, 800.0))
+        .with_min_inner_size(LogicalSize::new(940.0, 600.0))
+        .with_window_icon(icon::tao_icon())
+        .build(&event_loop)
+        .expect("Failed to create RustWall Studio window");
+
+    // Seamless dark obsidian Windows 11 titlebar matching our Apple-style Studio canvas
+    enable_dark_titlebar(window.hwnd());
+
+    // Store WebView2 profile in %LOCALAPPDATA%\RustWall\WebView2 so Program Files installs work cleanly
+    let wv_data_dir = std::env::var_os("LOCALAPPDATA")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(std::env::temp_dir)
+        .join("RustWall")
+        .join("WebView2");
+    let _ = std::fs::create_dir_all(&wv_data_dir);
+    let mut web_context = WebContext::new(Some(wv_data_dir));
+
+    let webview = WebViewBuilder::with_web_context(&mut web_context)
+        .with_html(STUDIO_HTML)
+        .with_devtools(cfg!(debug_assertions))
+        .with_background_color((8, 9, 12, 255))
+        .with_ipc_handler(move |req| {
+            let body = req.body().to_string();
+            let _ = proxy_ipc.send_event(UserEvent::Ipc(body));
+        })
+        .with_drag_drop_handler(move |ev| {
+            match ev {
+                DragDropEvent::Enter { .. } => {
+                    let _ = proxy_drop.send_event(UserEvent::DragHover(true));
+                }
+                DragDropEvent::Leave => {
+                    let _ = proxy_drop.send_event(UserEvent::DragHover(false));
+                }
+                DragDropEvent::Drop { paths, .. } => {
+                    let _ = proxy_drop.send_event(UserEvent::DragHover(false));
+                    if !paths.is_empty() {
+                        let _ = proxy_drop.send_event(UserEvent::DroppedFiles(paths));
+                    }
+                }
+                _ => {}
+            }
+            true
+        })
+        .build(&window)
+        .expect("Failed to initialize WebView2");
+
+    let mut cfg = AppConfig::load();
+    cfg.start_with_windows = autostart::is_enabled();
+
+    event_loop.run(move |event, _, control_flow| {
+        *control_flow = ControlFlow::Wait;
+
+        match event {
+            Event::WindowEvent {
+                event: WindowEvent::CloseRequested,
+                ..
+            } => {
+                *control_flow = ControlFlow::Exit;
+            }
+            Event::UserEvent(UserEvent::DragHover(show)) => {
+                let js = if show {
+                    "document.getElementById('dropOverlay').classList.add('show');"
+                } else {
+                    "document.getElementById('dropOverlay').classList.remove('show');"
+                };
+                let _ = webview.evaluate_script(js);
+            }
+            Event::UserEvent(UserEvent::DroppedFiles(paths)) => {
+                let mut added = 0usize;
+                let mut last_id = None;
+                for p in paths {
+                    if let Some(item) = cfg.add_file(&p) {
+                        last_id = Some(item.id);
+                        added += 1;
+                    }
+                }
+                if let Some(id) = last_id {
+                    cfg.active_wallpaper = id;
+                    let _ = cfg.save();
+                    ipc::send_command(&IpcCommand::ReloadConfig);
+                    let js = format!(
+                        "window.__RUSTWALL_INIT__({}); window.__RUSTWALL_TOAST__('Added {} wallpaper(s) & applied');",
+                        build_init_payload(&cfg),
+                        added
+                    );
+                    let _ = webview.evaluate_script(&js);
+                } else {
+                    let _ = webview.evaluate_script(
+                        "window.__RUSTWALL_TOAST__('Unsupported file format');",
+                    );
+                }
+            }
+            Event::UserEvent(UserEvent::UpdateResult(res)) => {
+                let js = match res {
+                    Ok(info) => {
+                        let j = serde_json::to_string(&info).unwrap_or_else(|_| "null".to_string());
+                        format!("window.__RUSTWALL_UPDATE__({{ok:true, info:{j}}});")
+                    }
+                    Err(e) => {
+                        let j = serde_json::to_string(&e).unwrap_or_else(|_| "\"Error\"".to_string());
+                        format!("window.__RUSTWALL_UPDATE__({{ok:false, error:{j}}});")
+                    }
+                };
+                let _ = webview.evaluate_script(&js);
+            }
+            Event::UserEvent(UserEvent::UpdateInstallResult(res)) => {
+                match res {
+                    Ok(msg) => {
+                        let j = serde_json::to_string(&msg).unwrap_or_default();
+                        let _ = webview.evaluate_script(&format!(
+                            "window.__RUSTWALL_UPDATE_STATUS__({{ok:true, message:{j}}});"
+                        ));
+                        // Close Studio promptly so updater script can replace / reinstall cleanly
+                        std::thread::sleep(std::time::Duration::from_millis(600));
+                        *control_flow = ControlFlow::Exit;
+                    }
+                    Err(e) => {
+                        let j = serde_json::to_string(&e).unwrap_or_default();
+                        let _ = webview.evaluate_script(&format!(
+                            "window.__RUSTWALL_UPDATE_STATUS__({{ok:false, message:{j}}});"
+                        ));
+                    }
+                }
+            }
+            Event::UserEvent(UserEvent::Ipc(raw)) => {
+                let Ok(msg) = serde_json::from_str::<UiMsg>(&raw) else {
+                    return;
+                };
+                match msg.kind.as_str() {
+                    "ready" => {
+                        cfg = AppConfig::load();
+                        cfg.start_with_windows = autostart::is_enabled();
+                        let js = format!("window.__RUSTWALL_INIT__({});", build_init_payload(&cfg));
+                        let _ = webview.evaluate_script(&js);
+                        // Optional silent background check if user configured a GitHub repo
+                        if cfg.updates.auto_check && !cfg.updates.github_repo.trim().is_empty() {
+                            let repo = cfg.updates.github_repo.clone();
+                            let p = proxy_upd.clone();
+                            std::thread::spawn(move || {
+                                let res = updater::check_github_release(&repo);
+                                let _ = p.send_event(UserEvent::UpdateResult(res));
+                            });
+                        }
+                    }
+                    "check_update" => {
+                        let repo = msg
+                            .repo
+                            .unwrap_or_else(|| cfg.updates.github_repo.clone());
+                        cfg.updates.github_repo = repo.clone();
+                        let _ = cfg.save();
+                        let p = proxy_upd.clone();
+                        std::thread::spawn(move || {
+                            let res = updater::check_github_release(&repo);
+                            let _ = p.send_event(UserEvent::UpdateResult(res));
+                        });
+                    }
+                    "install_update" => {
+                        if let Some(info) = msg.update_info {
+                            let p = proxy_upd.clone();
+                            std::thread::spawn(move || {
+                                let res = updater::download_and_install(&info);
+                                let _ = p.send_event(UserEvent::UpdateInstallResult(res));
+                            });
+                        }
+                    }
+                    "save_config" => {
+                        if let Some(mut new_cfg) = msg.config {
+                            new_cfg.ensure_builtins();
+                            cfg = new_cfg;
+                            let _ = cfg.save();
+                            ipc::send_command(&IpcCommand::ReloadConfig);
+                        }
+                    }
+                    "remove_item" => {
+                        if let Some(id) = msg.id {
+                            cfg.remove_item(&id);
+                            let _ = cfg.save();
+                            ipc::send_command(&IpcCommand::ReloadConfig);
+                        }
+                    }
+                    "pick_files" => {
+                        if let Some(files) = rfd::FileDialog::new()
+                            .set_title("Add Wallpaper Media")
+                            .add_filter(
+                                "Wallpapers",
+                                &[
+                                    "mp4", "mov", "mkv", "wmv", "avi", "m4v", "webm", "gif",
+                                    "png", "jpg", "jpeg", "bmp", "webp",
+                                ],
+                            )
+                            .pick_files()
+                        {
+                            let mut added = 0usize;
+                            let mut last_id = None;
+                            for f in files {
+                                if let Some(item) = cfg.add_file(&f) {
+                                    last_id = Some(item.id);
+                                    added += 1;
+                                }
+                            }
+                            if let Some(id) = last_id {
+                                cfg.active_wallpaper = id;
+                                let _ = cfg.save();
+                                ipc::send_command(&IpcCommand::ReloadConfig);
+                                let js = format!(
+                                    "window.__RUSTWALL_INIT__({}); window.__RUSTWALL_TOAST__('Added {} wallpaper(s) & applied');",
+                                    build_init_payload(&cfg),
+                                    added
+                                );
+                                let _ = webview.evaluate_script(&js);
+                            }
+                        }
+                    }
+                    "next" => {
+                        ipc::send_command(&IpcCommand::NextWallpaper);
+                        std::thread::sleep(std::time::Duration::from_millis(80));
+                        cfg = AppConfig::load();
+                        let js = format!(
+                            "window.__RUSTWALL_INIT__({}); window.__RUSTWALL_TOAST__('Switched to next wallpaper');",
+                            build_init_payload(&cfg)
+                        );
+                        let _ = webview.evaluate_script(&js);
+                    }
+                    "set_autostart" => {
+                        if let Some(en) = msg.enabled {
+                            let _ = autostart::set_enabled(en);
+                            cfg.start_with_windows = autostart::is_enabled();
+                        }
+                    }
+                    "quit" => {
+                        ipc::send_command(&IpcCommand::Exit);
+                        *control_flow = ControlFlow::Exit;
+                    }
+                    _ => {}
+                }
+            }
+            _ => {}
+        }
+    });
+}
