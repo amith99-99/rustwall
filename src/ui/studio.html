@@ -511,6 +511,132 @@
     color: var(--text-3);
   }
 
+  /* ── INTERACTIVE WIDGET EDITOR INSPECTOR + CONTEXT MENU ── */
+  .wd-shell {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 292px;
+    gap: 14px;
+    align-items: start;
+    margin-bottom: 16px;
+  }
+  .wd-insp {
+    background: rgba(18, 20, 28, 0.88);
+    border: 1px solid var(--hairline-strong);
+    border-radius: 16px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .wd-insp-title { font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .wd-insp-sub { font-size: 11px; color: var(--text-3); margin-top: 2px; line-height: 1.35; }
+  .wd-sec-lbl { font-size: 11px; font-weight: 600; color: var(--text-2); margin-bottom: 6px; }
+  .wd-swatches { display: flex; flex-wrap: wrap; gap: 7px; }
+  .wd-swatch {
+    display: inline-flex;
+    width: 46px;
+    height: 24px;
+    border-radius: 6px;
+    overflow: hidden;
+    border: 1.5px solid rgba(255,255,255,0.22);
+    cursor: pointer;
+    padding: 0;
+    background: transparent;
+    transition: transform 0.14s var(--ease), border-color 0.14s var(--ease);
+  }
+  .wd-swatch:hover { transform: scale(1.06); border-color: #fff; }
+  .wd-swatch i { flex: 1; height: 100%; display: block; }
+  .wd-color-row {
+    display: grid;
+    grid-template-columns: 70px 26px 1fr 48px;
+    gap: 7px;
+    align-items: center;
+    font-size: 11.5px;
+    color: var(--text-2);
+    margin-bottom: 7px;
+  }
+  .wd-color-row input[type="color"] {
+    width: 26px; height: 22px; border: 1px solid rgba(255,255,255,0.22);
+    border-radius: 5px; padding: 0; background: transparent; cursor: pointer;
+  }
+  .wd-hex {
+    font-family: ui-monospace, monospace;
+    font-size: 11px;
+    color: var(--text);
+    background: rgba(255,255,255,0.06);
+    border: 1px solid var(--hairline);
+    border-radius: 6px;
+    padding: 3px 6px;
+    text-transform: uppercase;
+  }
+  .wd-pct {
+    width: 48px;
+    font-size: 11px;
+    color: var(--text);
+    background: rgba(255,255,255,0.06);
+    border: 1px solid var(--hairline);
+    border-radius: 6px;
+    padding: 3px 4px;
+    text-align: right;
+  }
+  .wd-det-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--text-2);
+    padding: 4px 0;
+  }
+  .wd-arr-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 8px;
+    border-radius: 8px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--hairline);
+    font-size: 12px;
+  }
+  .wd-arr-row span { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wd-ctx {
+    position: fixed;
+    z-index: 9999;
+    min-width: 196px;
+    background: rgba(28, 30, 39, 0.96);
+    backdrop-filter: blur(22px);
+    border: 1px solid rgba(255,255,255,0.16);
+    border-radius: 12px;
+    padding: 5px;
+    box-shadow: 0 18px 46px rgba(0,0,0,0.62);
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+  .wd-ctx button {
+    border: none;
+    background: transparent;
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 12px;
+    text-align: left;
+    padding: 7px 10px;
+    border-radius: 7px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .wd-ctx button:hover { background: rgba(241,100,42,0.85); color: #fff; }
+  .wd-ctx button.danger { color: #ff6961; }
+  .wd-ctx button.danger:hover { background: rgba(255,69,58,0.85); color: #fff; }
+  .wd-ctx hr { border: none; border-top: 1px solid rgba(255,255,255,0.08); margin: 3px 6px; }
+  .wc-item.sel {
+    border: 2px solid var(--accent) !important;
+    box-shadow: 0 0 0 3px rgba(241,100,42,0.28), 0 8px 20px rgba(0,0,0,0.5) !important;
+    z-index: 6;
+  }
+  .wc-item.locked { border-style: dashed !important; opacity: 0.88; }
+
   /* ── WIDGET LIBRARY (18 THEMED SETS!) ── */
   .wlib-shell {
     display: grid;
@@ -1319,7 +1445,7 @@
       <img id="brandLogo" alt="RustWall" />
       <div>
         <div class="brand-title">RustWall</div>
-        <div class="brand-sub" id="brandVer">Studio v2.4.0</div>
+        <div class="brand-sub" id="brandVer">Studio v2.5.0</div>
       </div>
     </div>
 
@@ -2446,10 +2572,42 @@ function posChips(attr, cur, includeCenter = false) {
   ).join('');
 }
 
-let WIDGET_TAB = 'library'; // 'desktop' | 'library'
+let WIDGET_TAB = 'desktop'; // 'desktop' | 'library'
 let WIDGET_CAT = 'all';
 let WIDGET_SEARCH = '';
 let WIDGET_EDIT_ON = false;
+let WIDGET_SELECTED = null; // null = All widgets
+
+const WD_PALETTES = [
+  { name:'Forest & Gold', letters:'#F6ECD0', highlights:'#F4C542', window:'#1D3B36', frame:'#B98242' },
+  { name:'Rust & Ember', letters:'#FFF2E6', highlights:'#F1642A', window:'#21120B', frame:'#9E4A24' },
+  { name:'Slate & Silver', letters:'#F4F7FC', highlights:'#4EB2FF', window:'#1B2330', frame:'#5B6B82' },
+  { name:'Cream & Espresso', letters:'#1B1714', highlights:'#C94A29', window:'#F4EDE0', frame:'#6B5544' },
+  { name:'Cobalt & Ice', letters:'#FFFFFF', highlights:'#FFD23F', window:'#0E366B', frame:'#7CC0FF' },
+  { name:'Obsidian & Crimson', letters:'#FFF2F2', highlights:'#FF3347', window:'#14090B', frame:'#B82532' },
+];
+
+function wdHexToRgba(hex, pct) {
+  const c = (hex || '#ffffff').replace('#', '');
+  const r = parseInt(c.slice(0,2), 16) / 255;
+  const g = parseInt(c.slice(2,4), 16) / 255;
+  const b = parseInt(c.slice(4,6), 16) / 255;
+  return [isNaN(r)?1:r, isNaN(g)?1:g, isNaN(b)?1:b, Math.max(0.05, Math.min(1, (pct ?? 100)/100))];
+}
+function wdRgbaToHex(arr, fb='#ffffff') {
+  if (!arr || arr.length < 3) return fb;
+  return '#' + arr.slice(0,3).map(v => Math.round(Math.max(0,Math.min(1,v))*255).toString(16).padStart(2,'0')).join('').toUpperCase();
+}
+function wdRgbaToPct(arr, fb=100) {
+  if (!arr || arr.length < 4) return fb;
+  return Math.round(Math.max(0,Math.min(1,arr[3]))*100);
+}
+function closeWdCtx() {
+  const old = document.getElementById('wdCtxMenu');
+  if (old) old.remove();
+}
+document.addEventListener('click', () => closeWdCtx());
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeWdCtx(); });
 
 const WIDGET_SETS = [
   { id:'Aura', name:'Aura', desc:'Luminous mesh gradients & floating capsule shapes', bg:'linear-gradient(155deg,#3e64ff 0%,#8338ec 52%,#ff5c8a 100%)', fg:'#fff', dim:'rgba(255,255,255,0.82)', border:'rgba(255,255,255,0.4)', accent:'#ff709e', r:'22px', tex:'' },
@@ -2629,12 +2787,26 @@ function renderWidgets(root) {
 
   const rgbHex = '#' + wg.audio_bar_color.map(c => Math.round(c * 255).toString(16).padStart(2, '0')).join('');
   const cp = wg.custom_positions || {};
+  wg.locked_widgets = wg.locked_widgets || [];
+  wg.color_overrides = wg.color_overrides || {};
+  wg.per_widget_colors = wg.per_widget_colors || {};
+  wg.saved_arrangements = wg.saved_arrangements || [];
+
   const defaultPct = (pos) => {
     if (pos === 'TopLeft') return [0.03, 0.05];
     if (pos === 'TopRight') return [0.74, 0.05];
     if (pos === 'BottomLeft') return [0.03, 0.72];
     if (pos === 'BottomRight') return [0.74, 0.72];
     return [0.40, 0.36];
+  };
+  const metaMap = {
+    clock: ['Digital Clock', 'Live time & date display', 'show_clock'],
+    analog: ['Analog Dial', 'Sweeping minimalist watch dial', 'show_analog_clock'],
+    stats: ['CPU / RAM', 'Live processor & memory meters', 'show_system_stats'],
+    battery: ['Battery', 'Power % & charging indicator', 'show_battery'],
+    calendar: ['Calendar', 'Monthly calendar with today marked', 'show_calendar'],
+    now_playing: ['Now Playing', 'Active song from Spotify / Chrome', 'show_now_playing'],
+    weather: ['Weather', 'Open-Meteo live local forecast', 'show_weather'],
   };
   const dragDefs = [
     ['clock', 'Digital Clock', wg.show_clock, wg.clock_position],
@@ -2646,18 +2818,166 @@ function renderWidgets(root) {
     ['weather', 'Weather', wg.show_weather, wg.weather_position],
   ].filter(d => d[2]);
 
+  if (WIDGET_SELECTED && !dragDefs.some(d => d[0] === WIDGET_SELECTED)) {
+    WIDGET_SELECTED = null;
+  }
+  const activeSetObj = WIDGET_SETS.find(s => s.id === (wg.widget_theme || 'Frost')) || WIDGET_SETS[2];
+  const colorTarget = WIDGET_SELECTED
+    ? (wg.per_widget_colors[WIDGET_SELECTED] || {})
+    : (wg.color_overrides || {});
+  const isSelLocked = WIDGET_SELECTED ? wg.locked_widgets.includes(WIDGET_SELECTED) : !!wg.lock_all;
+  const selMeta = WIDGET_SELECTED ? metaMap[WIDGET_SELECTED] : null;
+
+  const inspectorHtml = WIDGET_SELECTED && selMeta ? `
+    <aside class="wd-insp">
+      <div>
+        <div class="wd-insp-title">
+          <span>${selMeta[0]}</span>
+          <label class="switch"><input type="checkbox" id="inspToggleOn" checked/><span class="track"></span></label>
+        </div>
+        <div class="wd-insp-sub">${selMeta[1]}</div>
+      </div>
+
+      <div>
+        <div class="wd-sec-lbl">Colours</div>
+        <div class="wd-swatches" style="margin-bottom:10px">
+          ${WD_PALETTES.map((p, i) => `
+            <button class="wd-swatch" data-pal="${i}" title="${p.name}">
+              <i style="background:${p.letters}"></i><i style="background:${p.highlights}"></i><i style="background:${p.window}"></i><i style="background:${p.frame}"></i>
+            </button>
+          `).join('')}
+        </div>
+        ${[['letters','Letters',activeSetObj.fg],['highlights','Highlights',activeSetObj.accent],['window','Window','#1D2432'],['frame','Frame','#6E7A92']].map(([k,lbl,fb]) => {
+          const cur = colorTarget[k];
+          const hx = cur ? wdRgbaToHex(cur, fb) : fb;
+          const pc = cur ? wdRgbaToPct(cur, 100) : 100;
+          return `
+            <div class="wd-color-row">
+              <span>${lbl}</span>
+              <input type="color" data-colpick="${k}" value="${hx}"/>
+              <span class="wd-hex">${hx.replace('#','')}</span>
+              <input class="wd-pct" type="number" min="10" max="100" data-colpct="${k}" value="${pc}"/>
+            </div>
+          `;
+        }).join('')}
+      </div>
+
+      <div style="border-top:1px solid rgba(255,255,255,0.08);padding-top:10px">
+        <div class="wd-sec-lbl">Details</div>
+        <div class="wd-det-row">
+          <span>Shadow under letters</span>
+          <label class="switch"><input type="checkbox" id="inspShadow" ${wg.text_shadow !== false ? 'checked' : ''}/><span class="track"></span></label>
+        </div>
+        ${WIDGET_SELECTED === 'calendar' ? `
+          <div class="wd-det-row">
+            <span>Week begins on Sunday</span>
+            <label class="switch"><input type="checkbox" id="inspSunday" ${wg.week_starts_sunday !== false ? 'checked' : ''}/><span class="track"></span></label>
+          </div>
+        ` : ''}
+        <div class="wd-det-row">
+          <span>Lock in place</span>
+          <label class="switch"><input type="checkbox" id="inspLockOne" ${isSelLocked ? 'checked' : ''}/><span class="track"></span></label>
+        </div>
+        <div class="wd-det-row">
+          <span>Keep on top of windows</span>
+          <label class="switch"><input type="checkbox" id="inspTop" ${wg.always_on_top ? 'checked' : ''}/><span class="track"></span></label>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:6px;flex-wrap:wrap;border-top:1px solid rgba(255,255,255,0.08);padding-top:10px">
+        <button class="chip" id="inspCenterX">Centre across</button>
+        <button class="chip" id="inspCenterY">Centre down</button>
+        <button class="chip" id="inspResetCol">Reset colours</button>
+        <button class="chip" id="inspBackAll" style="margin-left:auto">← All</button>
+      </div>
+    </aside>
+  ` : `
+    <aside class="wd-insp">
+      <div>
+        <div class="wd-insp-title"><span>All widgets</span></div>
+        <div class="wd-insp-sub">Select any widget on the canvas to edit only that one, or right-click for quick actions.</div>
+      </div>
+
+      <div>
+        <div class="wd-sec-lbl">Lettering on the wallpaper</div>
+        <div class="wd-swatches">
+          ${[
+            ['#FFFFFF','#F1642A'],['#14161A','#D64224'],['#F6ECD0','#F4C542'],['#DDF3FF','#4EB2FF'],['#55FF8C','#2CE86C'],['#FFDEEA','#FF38A8']
+          ].map(([fg,ac],i) => `
+            <button class="wd-swatch" data-gpal="${i}" data-gfg="${fg}" data-gac="${ac}" title="Apply lettering palette">
+              <i style="background:${fg}"></i><i style="background:${ac}"></i>
+            </button>
+          `).join('')}
+        </div>
+      </div>
+
+      <div style="border-top:1px solid rgba(255,255,255,0.08);padding-top:10px">
+        <div class="wd-sec-lbl">On the desktop</div>
+        <div class="wd-det-row">
+          <span>Opacity</span>
+          <span id="inspOpLbl" style="font-weight:600;color:#fff">${Math.round(wg.widget_opacity*100)}%</span>
+        </div>
+        <input type="range" id="inspOpRange" min="0.2" max="1" step="0.02" value="${wg.widget_opacity}" style="width:100%;margin-bottom:8px"/>
+        <div class="wd-det-row">
+          <span>Lock in place</span>
+          <label class="switch"><input type="checkbox" id="inspLockAll" ${wg.lock_all ? 'checked' : ''}/><span class="track"></span></label>
+        </div>
+        <div class="wd-det-row">
+          <span>Keep on top of windows</span>
+          <label class="switch"><input type="checkbox" id="inspTop" ${wg.always_on_top ? 'checked' : ''}/><span class="track"></span></label>
+        </div>
+        <div class="wd-det-row">
+          <span>Shadow under letters</span>
+          <label class="switch"><input type="checkbox" id="inspShadow" ${wg.text_shadow !== false ? 'checked' : ''}/><span class="track"></span></label>
+        </div>
+        <div class="wd-det-row">
+          <span>Week begins on Sunday</span>
+          <label class="switch"><input type="checkbox" id="inspSunday" ${wg.week_starts_sunday !== false ? 'checked' : ''}/><span class="track"></span></label>
+        </div>
+      </div>
+
+      <div style="border-top:1px solid rgba(255,255,255,0.08);padding-top:10px">
+        <div class="wd-sec-lbl">Saved arrangements</div>
+        <div style="display:flex;gap:6px;margin-bottom:8px">
+          <input class="search-input" id="arrNameInp" style="height:29px;padding:0 10px;font-size:11.5px" placeholder="Name for this arrangement…"/>
+          <button class="glass-btn" id="arrSaveBtn" style="height:29px;padding:0 12px;font-size:11.5px">Save</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:5px">
+          ${wg.saved_arrangements.map((a, i) => `
+            <div class="wd-arr-row">
+              <span>${escapeHtml(a.name)}</span>
+              <button class="chip" data-arrload="${i}" style="padding:2px 8px;font-size:10.5px">Load</button>
+              <button class="chip" data-arrdel="${i}" style="padding:2px 7px;font-size:10.5px;color:#ff6961">×</button>
+            </div>
+          `).join('')}
+          ${wg.saved_arrangements.length === 0 ? `<div style="font-size:11px;color:var(--text-3)">No saved layouts yet.</div>` : ''}
+        </div>
+      </div>
+    </aside>
+  `;
+
   root.innerHTML = headerHtml + `
-    <div class="arrange-banner">
-      <div><b>Tip:</b> Click <b>Arrange on Desktop</b> to grab &amp; move widgets straight on your live Windows wallpaper (scroll wheel to resize, right-click or ESC to save &amp; lock)!</div>
-      <button class="glass-btn" id="resetPosBtn">Reset Positions</button>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+      <button class="glass-btn" id="lineUpBtn">Line them up</button>
+      <button class="glass-btn" id="resetPosBtn">Reset positions</button>
+      <button class="glass-btn" id="openLibBtn">+ Add widgets</button>
+      <span style="font-size:11.5px;color:var(--text-3);margin-left:auto">Right-click any widget for menu · Click canvas for All widgets</span>
     </div>
 
-    <div class="widget-canvas" id="widgetCanvas">
-      ${dragDefs.map(([key, label, , fallback]) => {
-        const p = cp[key] || defaultPct(fallback);
-        return `<div class="wc-item" data-wkey="${key}" style="left:${(p[0]*100).toFixed(1)}%;top:${(p[1]*100).toFixed(1)}%">⋮⋮ ${label}</div>`;
-      }).join('')}
-      ${dragDefs.length === 0 ? `<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--text-3);font-size:12.5px">Enable any widget below to drag &amp; place it freely</div>` : ''}
+    <div class="wd-shell">
+      <div class="widget-canvas" id="widgetCanvas" style="margin-bottom:0;aspect-ratio:16/9">
+        ${dragDefs.map(([key, label, , fallback]) => {
+          const p = cp[key] || defaultPct(fallback);
+          const locked = wg.lock_all || wg.locked_widgets.includes(key);
+          const ov = wg.per_widget_colors[key] || {};
+          const wbg = ov.window ? `background:rgba(${Math.round(ov.window[0]*255)},${Math.round(ov.window[1]*255)},${Math.round(ov.window[2]*255)},${ov.window[3].toFixed(2)});` : `background:${activeSetObj.bg};`;
+          const wfg = ov.letters ? `color:${wdRgbaToHex(ov.letters)};` : `color:${activeSetObj.fg};`;
+          const wbr = ov.frame ? `border-color:${wdRgbaToHex(ov.frame)};` : `border-color:${activeSetObj.border};`;
+          return `<div class="wc-item ${WIDGET_SELECTED===key?'sel':''} ${locked?'locked':''}" data-wkey="${key}" style="left:${(p[0]*100).toFixed(1)}%;top:${(p[1]*100).toFixed(1)}%;${wbg}${wfg}${wbr}">${locked?'🔒 ':'⋮⋮ '}${label}</div>`;
+        }).join('')}
+        ${dragDefs.length === 0 ? `<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--text-3);font-size:12.5px">Enable any widget below or open Library to add themed sets</div>` : ''}
+      </div>
+      ${inspectorHtml}
     </div>
 
     <div class="settings-group">
@@ -2843,20 +3163,87 @@ function renderWidgets(root) {
     renderWidgets(root);
   };
 
-  // Wire smooth drag-and-drop on Visual Widget Canvas!
+  // Wire smooth drag-and-drop, selection & right-click context menu on Visual Widget Canvas!
   const canvas = document.getElementById('widgetCanvas');
   if (canvas) {
+    canvas.addEventListener('mousedown', e => {
+      if (e.target === canvas) {
+        WIDGET_SELECTED = null;
+        renderWidgets(root);
+      }
+    });
     let dragging = null;
     canvas.querySelectorAll('.wc-item').forEach(el => {
       el.addEventListener('mousedown', e => {
+        if (e.button !== 0) return;
         e.preventDefault();
+        e.stopPropagation();
+        closeWdCtx();
+        const key = el.dataset.wkey;
+        const locked = wg.lock_all || wg.locked_widgets.includes(key);
         const crect = canvas.getBoundingClientRect();
         const erect = el.getBoundingClientRect();
-        dragging = { el, key: el.dataset.wkey, ox: e.clientX - erect.left, oy: e.clientY - erect.top, cw: crect.width, ch: crect.height, ew: erect.width, eh: erect.height, cl: crect.left, ct: crect.top };
+        dragging = {
+          el, key, moved: false, locked,
+          sx: e.clientX, sy: e.clientY,
+          ox: e.clientX - erect.left, oy: e.clientY - erect.top,
+          cw: crect.width, ch: crect.height, ew: erect.width, eh: erect.height, cl: crect.left, ct: crect.top
+        };
+      });
+      el.addEventListener('contextmenu', e => {
+        e.preventDefault();
+        e.stopPropagation();
+        closeWdCtx();
+        const key = el.dataset.wkey;
+        WIDGET_SELECTED = key;
+        const locked = wg.locked_widgets.includes(key);
+        const menu = document.createElement('div');
+        menu.id = 'wdCtxMenu';
+        menu.className = 'wd-ctx';
+        menu.style.left = Math.min(e.clientX, window.innerWidth - 210) + 'px';
+        menu.style.top = Math.min(e.clientY, window.innerHeight - 280) + 'px';
+        menu.innerHTML = `
+          <button data-act="hide">Hide widget</button>
+          <button data-act="lock">${locked ? 'Unlock position' : 'Lock in place'}</button>
+          <button data-act="top">${wg.always_on_top ? '✓ Keep on top' : 'Keep on top of windows'}</button>
+          <hr/>
+          <button data-act="cx">Centre across</button>
+          <button data-act="cy">Centre down</button>
+          <button data-act="reset">Reset colours</button>
+          <hr/>
+          <button data-act="remove" class="danger">Remove</button>
+        `;
+        document.body.appendChild(menu);
+        menu.querySelectorAll('button').forEach(btn => btn.onclick = () => {
+          const act = btn.dataset.act;
+          closeWdCtx();
+          if (act === 'hide' || act === 'remove') {
+            const flag = metaMap[key]?.[2];
+            if (flag) wg[flag] = false;
+            if (WIDGET_SELECTED === key) WIDGET_SELECTED = null;
+          } else if (act === 'lock') {
+            if (locked) wg.locked_widgets = wg.locked_widgets.filter(k => k !== key);
+            else wg.locked_widgets.push(key);
+          } else if (act === 'top') {
+            wg.always_on_top = !wg.always_on_top;
+          } else if (act === 'cx') {
+            const cur = wg.custom_positions[key] || defaultPct(dragDefs.find(d=>d[0]===key)?.[3]);
+            wg.custom_positions[key] = [0.5, cur[1]];
+          } else if (act === 'cy') {
+            const cur = wg.custom_positions[key] || defaultPct(dragDefs.find(d=>d[0]===key)?.[3]);
+            wg.custom_positions[key] = [cur[0], 0.46];
+          } else if (act === 'reset') {
+            delete wg.per_widget_colors[key];
+          }
+          syncConfig(true);
+          renderWidgets(root);
+        });
       });
     });
     window.onmousemove = e => {
-      if (!dragging) return;
+      if (!dragging || dragging.locked) return;
+      if (Math.abs(e.clientX - dragging.sx) > 3 || Math.abs(e.clientY - dragging.sy) > 3) dragging.moved = true;
+      if (!dragging.moved) return;
       const nx = Math.max(0, Math.min(1, (e.clientX - dragging.cl - dragging.ox) / Math.max(1, dragging.cw - dragging.ew)));
       const ny = Math.max(0, Math.min(1, (e.clientY - dragging.ct - dragging.oy) / Math.max(1, dragging.ch - dragging.eh)));
       dragging.el.style.left = (nx * 100).toFixed(1) + '%';
@@ -2866,9 +3253,158 @@ function renderWidgets(root) {
       syncConfig(false);
     };
     window.onmouseup = () => {
-      if (dragging) { dragging = null; syncConfig(true); }
+      if (!dragging) return;
+      const wasClick = !dragging.moved;
+      const key = dragging.key;
+      dragging = null;
+      if (wasClick) {
+        WIDGET_SELECTED = key;
+        renderWidgets(root);
+      } else {
+        syncConfig(true);
+      }
     };
   }
+
+  // Wire top action buttons & contextual Inspector controls
+  const openLib = document.getElementById('openLibBtn');
+  if (openLib) openLib.onclick = () => { WIDGET_TAB = 'library'; renderWidgets(root); };
+  const lineUp = document.getElementById('lineUpBtn');
+  if (lineUp) lineUp.onclick = () => {
+    const slots = [[0.03,0.05],[0.74,0.05],[0.03,0.40],[0.74,0.40],[0.03,0.74],[0.74,0.74],[0.40,0.05]];
+    dragDefs.forEach((d, i) => { wg.custom_positions[d[0]] = slots[i % slots.length]; });
+    syncConfig(true);
+    toast('Widgets lined up neatly!');
+    renderWidgets(root);
+  };
+  const backAll = document.getElementById('inspBackAll');
+  if (backAll) backAll.onclick = () => { WIDGET_SELECTED = null; renderWidgets(root); };
+  const togOn = document.getElementById('inspToggleOn');
+  if (togOn && selMeta) togOn.onchange = () => { wg[selMeta[2]] = togOn.checked; WIDGET_SELECTED = null; syncConfig(true); renderWidgets(root); };
+  const iSh = document.getElementById('inspShadow');
+  if (iSh) iSh.onchange = () => { wg.text_shadow = iSh.checked; syncConfig(true); };
+  const iSun = document.getElementById('inspSunday');
+  if (iSun) iSun.onchange = () => { wg.week_starts_sunday = iSun.checked; syncConfig(true); };
+  const iTop = document.getElementById('inspTop');
+  if (iTop) iTop.onchange = () => { wg.always_on_top = iTop.checked; syncConfig(true); toast(wg.always_on_top ? 'Widgets pinned on top' : 'Widgets back on desktop'); };
+  const iLA = document.getElementById('inspLockAll');
+  if (iLA) iLA.onchange = () => { wg.lock_all = iLA.checked; syncConfig(true); renderWidgets(root); };
+  const iL1 = document.getElementById('inspLockOne');
+  if (iL1 && WIDGET_SELECTED) iL1.onchange = () => {
+    if (iL1.checked) { if (!wg.locked_widgets.includes(WIDGET_SELECTED)) wg.locked_widgets.push(WIDGET_SELECTED); }
+    else wg.locked_widgets = wg.locked_widgets.filter(k => k !== WIDGET_SELECTED);
+    syncConfig(true); renderWidgets(root);
+  };
+  const iOp = document.getElementById('inspOpRange');
+  if (iOp) {
+    paintSliderFill(iOp);
+    iOp.oninput = e => {
+      paintSliderFill(iOp);
+      wg.widget_opacity = parseFloat(e.target.value);
+      const lbl = document.getElementById('inspOpLbl');
+      if (lbl) lbl.textContent = Math.round(wg.widget_opacity * 100) + '%';
+      syncConfig(false);
+    };
+  }
+  const icx = document.getElementById('inspCenterX');
+  if (icx && WIDGET_SELECTED) icx.onclick = () => {
+    const cur = wg.custom_positions[WIDGET_SELECTED] || [0.4, 0.4];
+    wg.custom_positions[WIDGET_SELECTED] = [0.5, cur[1]];
+    syncConfig(true); renderWidgets(root);
+  };
+  const icy = document.getElementById('inspCenterY');
+  if (icy && WIDGET_SELECTED) icy.onclick = () => {
+    const cur = wg.custom_positions[WIDGET_SELECTED] || [0.4, 0.4];
+    wg.custom_positions[WIDGET_SELECTED] = [cur[0], 0.46];
+    syncConfig(true); renderWidgets(root);
+  };
+  const irc = document.getElementById('inspResetCol');
+  if (irc && WIDGET_SELECTED) irc.onclick = () => { delete wg.per_widget_colors[WIDGET_SELECTED]; syncConfig(true); renderWidgets(root); };
+
+  root.querySelectorAll('[data-pal]').forEach(b => b.onclick = () => {
+    if (!WIDGET_SELECTED) return;
+    const p = WD_PALETTES[parseInt(b.dataset.pal)];
+    wg.per_widget_colors[WIDGET_SELECTED] = {
+      letters: wdHexToRgba(p.letters, 100),
+      highlights: wdHexToRgba(p.highlights, 100),
+      window: wdHexToRgba(p.window, 92),
+      frame: wdHexToRgba(p.frame, 95),
+    };
+    syncConfig(true); renderWidgets(root);
+  });
+  root.querySelectorAll('[data-gpal]').forEach(b => b.onclick = () => {
+    wg.color_overrides = wg.color_overrides || {};
+    wg.color_overrides.letters = wdHexToRgba(b.dataset.gfg, 100);
+    wg.color_overrides.highlights = wdHexToRgba(b.dataset.gac, 100);
+    syncConfig(true); toast('Lettering palette applied!'); renderWidgets(root);
+  });
+  root.querySelectorAll('[data-colpick]').forEach(inp => inp.oninput = () => {
+    if (!WIDGET_SELECTED) return;
+    const k = inp.dataset.colpick;
+    wg.per_widget_colors[WIDGET_SELECTED] = wg.per_widget_colors[WIDGET_SELECTED] || {};
+    const pctEl = root.querySelector(`[data-colpct="${k}"]`);
+    wg.per_widget_colors[WIDGET_SELECTED][k] = wdHexToRgba(inp.value, pctEl ? parseFloat(pctEl.value) : 100);
+    syncConfig(false);
+    const hexSpan = inp.parentElement.querySelector('.wd-hex');
+    if (hexSpan) hexSpan.textContent = inp.value.replace('#','').toUpperCase();
+  });
+  root.querySelectorAll('[data-colpct]').forEach(inp => inp.onchange = () => {
+    if (!WIDGET_SELECTED) return;
+    const k = inp.dataset.colpct;
+    const pickEl = root.querySelector(`[data-colpick="${k}"]`);
+    wg.per_widget_colors[WIDGET_SELECTED] = wg.per_widget_colors[WIDGET_SELECTED] || {};
+    wg.per_widget_colors[WIDGET_SELECTED][k] = wdHexToRgba(pickEl ? pickEl.value : '#FFFFFF', parseFloat(inp.value) || 100);
+    syncConfig(true);
+  });
+
+  // Saved arrangements
+  const arrSave = document.getElementById('arrSaveBtn');
+  if (arrSave) arrSave.onclick = () => {
+    const nm = (document.getElementById('arrNameInp')?.value || '').trim() || ('Layout ' + (wg.saved_arrangements.length + 1));
+    wg.saved_arrangements.push({
+      name: nm,
+      widget_theme: wg.widget_theme || 'Frost',
+      custom_positions: JSON.parse(JSON.stringify(wg.custom_positions || {})),
+      widget_opacity: wg.widget_opacity,
+      widget_scale: wg.widget_scale || 1.0,
+      text_shadow: wg.text_shadow !== false,
+      week_starts_sunday: wg.week_starts_sunday !== false,
+      locked_widgets: [...(wg.locked_widgets || [])],
+      color_overrides: JSON.parse(JSON.stringify(wg.color_overrides || {})),
+      per_widget_colors: JSON.parse(JSON.stringify(wg.per_widget_colors || {})),
+      enabled_flags: {
+        show_clock: !!wg.show_clock, show_analog_clock: !!wg.show_analog_clock,
+        show_system_stats: !!wg.show_system_stats, show_battery: !!wg.show_battery,
+        show_calendar: !!wg.show_calendar, show_now_playing: !!wg.show_now_playing,
+        show_weather: !!wg.show_weather, show_audio_bars: !!wg.show_audio_bars
+      }
+    });
+    syncConfig(true);
+    toast('Saved arrangement "' + nm + '"!');
+    renderWidgets(root);
+  };
+  root.querySelectorAll('[data-arrload]').forEach(b => b.onclick = () => {
+    const a = wg.saved_arrangements[parseInt(b.dataset.arrload)];
+    if (!a) return;
+    wg.widget_theme = a.widget_theme || 'Frost';
+    wg.custom_positions = JSON.parse(JSON.stringify(a.custom_positions || {}));
+    wg.widget_opacity = a.widget_opacity ?? 0.92;
+    wg.widget_scale = a.widget_scale ?? 1.0;
+    wg.text_shadow = a.text_shadow !== false;
+    wg.week_starts_sunday = a.week_starts_sunday !== false;
+    wg.locked_widgets = [...(a.locked_widgets || [])];
+    wg.color_overrides = JSON.parse(JSON.stringify(a.color_overrides || {}));
+    wg.per_widget_colors = JSON.parse(JSON.stringify(a.per_widget_colors || {}));
+    if (a.enabled_flags) Object.assign(wg, a.enabled_flags);
+    syncConfig(true);
+    toast('Loaded "' + a.name + '"!');
+    renderWidgets(root);
+  });
+  root.querySelectorAll('[data-arrdel]').forEach(b => b.onclick = () => {
+    wg.saved_arrangements.splice(parseInt(b.dataset.arrdel), 1);
+    syncConfig(true);
+    renderWidgets(root);
+  });
 
   const applyHex = (hex) => {
     const r = parseInt(hex.slice(1,3), 16) / 255;

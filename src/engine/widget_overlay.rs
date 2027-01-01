@@ -468,9 +468,10 @@ impl WidgetOverlay {
             );
             if !self.edit_mode && self.last_z_fix.elapsed() >= Duration::from_secs(2) {
                 self.last_z_fix = Instant::now();
+                let z = if cfg.widgets.always_on_top { HWND_TOPMOST } else { HWND_BOTTOM };
                 let _ = SetWindowPos(
                     self.hwnd,
-                    HWND_BOTTOM,
+                    z,
                     0,
                     0,
                     0,

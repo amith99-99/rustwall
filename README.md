@@ -9,12 +9,19 @@ Built for **near-zero RAM overhead**, **smooth 60 FPS GPU rendering**, and **uni
 ## Download & Install (Windows 10/11)
 
 Grab the latest release from [GitHub Releases](https://github.com/amith99-99/rustwall/releases/latest):
-- **`RustWall-Setup-v2.4.0.exe`** — Recommended installer (Start Menu, Desktop shortcut, optional Start with Windows, clean uninstaller)
+- **`RustWall-Setup-v2.5.0.exe`** — Recommended installer (Start Menu, Desktop shortcut, optional Start with Windows, clean uninstaller)
 - **`RustWall.exe`** — Standalone portable executable
 
 ---
 
-## What's New in v2.4.0
+## What's New in v2.5.0
+- **Interactive Widget Studio Inspector & Context Menu** *(right inside **Desktop Widgets → Desktop**!)*:
+  - **Right-click ANY widget** on the canvas → `Hide`, `Lock in place`, `Keep on top of windows`, `Centre across`, `Centre down`, `Reset colours`.
+  - **Select any widget** → **6 quick 4-color palette swatches**, plus live **`Letters`**, **`Highlights`**, **`Window`**, and **`Frame`** hex color pickers & `%` opacity controls — rendered live on your Windows desktop via Direct2D!
+  - **`All widgets` mode** → Quick wallpaper-style lettering palettes, **Opacity**, **Scale**, **Lock in place**, **Keep on top of windows**, **Shadow under letters**, **Week begins on Sunday** *(real calendar reorder!)*, and **`Line them up`** auto-arrange!
+  - **Saved Arrangements** — Save your entire desktop widget layout + colors + locks under any custom name and reload/delete in 1 click!
+
+## Previously in v2.4.0
 - **Live Direct-on-Desktop Widget Arrange Mode** — Click **Arrange on Desktop** to drag ANY widget directly across your live Windows wallpaper (videos, shaders, images, GIFs, web & apps!), **scroll wheel to resize**, and **right-click or press ESC** to save & lock!
 - **Widget Library — 18 Original Themed Sets (108 Widget Cards!)**:
   - **`Aura`**, **`Blueprint`**, **`Frost`**, **`Terminal`**, **`Paper`**, **`Neon`**, **`Obsidian`**, **`Tube`**, **`LCD`**, **`Orbit`**, **`Solar`**, **`Poster`**, **`Emerald`**, **`Arctic`**, **`Vapor`**, **`Crimson`**, **`Brutalist`**, and **`RustForge`**!

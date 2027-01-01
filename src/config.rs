@@ -274,6 +274,35 @@ impl Default for WidgetTheme {
     }
 }
 
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct WidgetColors {
+    pub letters: Option<[f32; 4]>,
+    pub highlights: Option<[f32; 4]>,
+    pub window: Option<[f32; 4]>,
+    pub frame: Option<[f32; 4]>,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct SavedArrangement {
+    pub name: String,
+    pub widget_theme: WidgetTheme,
+    pub custom_positions: HashMap<String, [f32; 2]>,
+    pub widget_opacity: f32,
+    pub widget_scale: f32,
+    pub text_shadow: bool,
+    pub week_starts_sunday: bool,
+    pub locked_widgets: Vec<String>,
+    pub color_overrides: WidgetColors,
+    pub per_widget_colors: HashMap<String, WidgetColors>,
+    pub enabled_flags: HashMap<String, bool>,
+}
+
+fn default_true() -> bool {
+    true
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct WidgetConfig {
@@ -305,6 +334,22 @@ pub struct WidgetConfig {
     pub audio_bar_color: [f32; 3],
     pub widget_opacity: f32,
     pub widget_scale: f32,
+    #[serde(default)]
+    pub lock_all: bool,
+    #[serde(default)]
+    pub always_on_top: bool,
+    #[serde(default = "default_true")]
+    pub text_shadow: bool,
+    #[serde(default = "default_true")]
+    pub week_starts_sunday: bool,
+    #[serde(default)]
+    pub locked_widgets: Vec<String>,
+    #[serde(default)]
+    pub color_overrides: WidgetColors,
+    #[serde(default)]
+    pub per_widget_colors: HashMap<String, WidgetColors>,
+    #[serde(default)]
+    pub saved_arrangements: Vec<SavedArrangement>,
     pub custom_positions: HashMap<String, [f32; 2]>,
 }
 
@@ -339,6 +384,14 @@ impl Default for WidgetConfig {
             audio_bar_color: [0.95, 0.39, 0.16],
             widget_opacity: 0.92,
             widget_scale: 1.0,
+            lock_all: false,
+            always_on_top: false,
+            text_shadow: true,
+            week_starts_sunday: true,
+            locked_widgets: Vec::new(),
+            color_overrides: WidgetColors::default(),
+            per_widget_colors: HashMap::new(),
+            saved_arrangements: Vec::new(),
             custom_positions: HashMap::new(),
         }
     }

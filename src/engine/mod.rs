@@ -680,8 +680,10 @@ pub fn run_daemon(open_ui_on_start: bool) {
             for ev in widget_overlay::drain_events() {
                 match ev {
                     widget_overlay::OverlayEvent::MoveWidget { key, nx, ny } => {
-                        cfg.widgets.custom_positions.insert(key.to_string(), [nx, ny]);
-                        drag_dirty = true;
+                        if !cfg.widgets.lock_all && !cfg.widgets.locked_widgets.iter().any(|k| k == key) {
+                            cfg.widgets.custom_positions.insert(key.to_string(), [nx, ny]);
+                            drag_dirty = true;
+                        }
                     }
                     widget_overlay::OverlayEvent::CommitMove => {
                         let _ = cfg.save();

@@ -864,11 +864,17 @@ pub unsafe fn draw_widgets(
     let alpha = wg.widget_opacity.clamp(0.2, 1.0);
     let pad = (h * 0.048).clamp(32.0, 72.0);
     let pal = theme_palette(wg.widget_theme);
-    let ac = if wg.widget_theme == crate::config::WidgetTheme::Frost {
+    let ac_base = if wg.widget_theme == crate::config::WidgetTheme::Frost {
         wg.audio_bar_color
     } else {
         [pal.accent.0, pal.accent.1, pal.accent.2]
     };
+    let g_ov = &wg.color_overrides;
+    let eff_fg = g_ov.letters.unwrap_or([pal.fg.0, pal.fg.1, pal.fg.2, 1.0]);
+    let eff_ac = g_ov.highlights.unwrap_or([ac_base[0], ac_base[1], ac_base[2], 1.0]);
+    let eff_bg = g_ov.window.unwrap_or([pal.bg.0, pal.bg.1, pal.bg.2, pal.bg.3]);
+    let eff_br = g_ov.frame.unwrap_or([pal.border.0, pal.border.1, pal.border.2, pal.border.3]);
+    let ac = [eff_ac[0], eff_ac[1], eff_ac[2]];
     let st = GetLocalTime();
 
     let col_rgba = |r: f32, g: f32, b: f32, a: f32| D2D1_COLOR_F { r, g, b, a };
@@ -901,15 +907,15 @@ pub unsafe fn draw_widgets(
         }
     };
 
-    let white = rt.CreateSolidColorBrush(&col_rgba(pal.fg.0, pal.fg.1, pal.fg.2, alpha), None);
+    let white = rt.CreateSolidColorBrush(&col_rgba(eff_fg[0], eff_fg[1], eff_fg[2], (eff_fg[3] * alpha).clamp(0.1, 1.0)), None);
     let dim = rt.CreateSolidColorBrush(&col_rgba(pal.dim.0, pal.dim.1, pal.dim.2, alpha * 0.86), None);
-    let glass = rt.CreateSolidColorBrush(&col_rgba(pal.bg.0, pal.bg.1, pal.bg.2, (pal.bg.3 * alpha).clamp(0.15, 0.98)), None);
-    let border = rt.CreateSolidColorBrush(&col_rgba(pal.border.0, pal.border.1, pal.border.2, (pal.border.3 * alpha).clamp(0.08, 1.0)), None);
-    let track = rt.CreateSolidColorBrush(&col_rgba(pal.fg.0, pal.fg.1, pal.fg.2, alpha * 0.14), None);
-    let accent = rt.CreateSolidColorBrush(&col_rgba(ac[0], ac[1], ac[2], alpha * 0.96), None);
+    let glass = rt.CreateSolidColorBrush(&col_rgba(eff_bg[0], eff_bg[1], eff_bg[2], (eff_bg[3] * alpha).clamp(0.05, 0.98)), None);
+    let border = rt.CreateSolidColorBrush(&col_rgba(eff_br[0], eff_br[1], eff_br[2], (eff_br[3] * alpha).clamp(0.02, 1.0)), None);
+    let track = rt.CreateSolidColorBrush(&col_rgba(eff_fg[0], eff_fg[1], eff_fg[2], alpha * 0.14), None);
+    let accent = rt.CreateSolidColorBrush(&col_rgba(eff_ac[0], eff_ac[1], eff_ac[2], (eff_ac[3] * alpha).clamp(0.1, 1.0)), None);
     let accent_soft = rt.CreateSolidColorBrush(&col_rgba(ac[0], ac[1], ac[2], alpha * 0.28), None);
-    let shadow = rt.CreateSolidColorBrush(&col_rgba(0.0, 0.0, 0.0, alpha * 0.52), None);
-    let decor_br = rt.CreateSolidColorBrush(&col_rgba(pal.border.0, pal.border.1, pal.border.2, alpha * 0.18), None);
+    let shadow = rt.CreateSolidColorBrush(&col_rgba(0.0, 0.0, 0.0, if wg.text_shadow { alpha * 0.56 } else { 0.0 }), None);
+    let decor_br = rt.CreateSolidColorBrush(&col_rgba(eff_br[0], eff_br[1], eff_br[2], alpha * 0.18), None);
     let green = rt.CreateSolidColorBrush(&col_rgba(0.20, 0.84, 0.29, alpha * 0.95), None);
     let amber = rt.CreateSolidColorBrush(&col_rgba(1.0, 0.68, 0.16, alpha * 0.95), None);
     let red = rt.CreateSolidColorBrush(&col_rgba(1.0, 0.27, 0.23, alpha * 0.95), None);
@@ -971,6 +977,37 @@ pub unsafe fn draw_widgets(
             let bw_px = if wg.widget_theme == crate::config::WidgetTheme::Brutalist { 2.0 * scale } else { 1.15 };
             rt.DrawRoundedRectangle(&rr, br, bw_px, None);
         }
+    };
+
+    // Per-widget color override helper (creates crisp card with widget-specific Window/Frame if set!)
+    let draw_card_for = |key: &str, left: f32, top: f32, right: f32, bottom: f32, base_r: f32| {
+        if let Some(ov) = wg.per_widget_colors.get(key) {
+            if ov.window.is_some() || ov.frame.is_some() {
+                let r = (base_r * pal.radius_mul).min((bottom - top) * 0.48).min((right - left) * 0.48);
+                let rr = D2D1_ROUNDED_RECT { rect: D2D_RECT_F { left, top, right, bottom }, radiusX: r, radiusY: r };
+                let wc = ov.window.unwrap_or(eff_bg);
+                let fc = ov.frame.unwrap_or(eff_br);
+                if let Ok(ref b) = rt.CreateSolidColorBrush(&col_rgba(wc[0], wc[1], wc[2], (wc[3] * alpha).clamp(0.0, 1.0)), None) {
+                    rt.FillRoundedRectangle(&rr, b);
+                }
+                if let Ok(ref b) = rt.CreateSolidColorBrush(&col_rgba(fc[0], fc[1], fc[2], (fc[3] * alpha).clamp(0.0, 1.0)), None) {
+                    let bw_px = if wg.widget_theme == crate::config::WidgetTheme::Brutalist { 2.0 * scale } else { 1.15 };
+                    rt.DrawRoundedRectangle(&rr, b, bw_px, None);
+                }
+                return;
+            }
+        }
+        draw_card(left, top, right, bottom, base_r);
+    };
+    let fg_for = |key: &str| -> Option<windows::Win32::Graphics::Direct2D::ID2D1SolidColorBrush> {
+        wg.per_widget_colors.get(key).and_then(|o| o.letters).and_then(|c| {
+            rt.CreateSolidColorBrush(&col_rgba(c[0], c[1], c[2], (c[3] * alpha).clamp(0.05, 1.0)), None).ok()
+        })
+    };
+    let ac_for = |key: &str| -> Option<windows::Win32::Graphics::Direct2D::ID2D1SolidColorBrush> {
+        wg.per_widget_colors.get(key).and_then(|o| o.highlights).and_then(|c| {
+            rt.CreateSolidColorBrush(&col_rgba(c[0], c[1], c[2], (c[3] * alpha).clamp(0.05, 1.0)), None).ok()
+        })
     };
 
     let bottom_reserve = if wg.show_audio_bars { 68.0 * scale } else { 0.0 };
@@ -1037,8 +1074,12 @@ pub unsafe fn draw_widgets(
 
             let pad_in = if wg.clock_style == ClockStyle::GlassCard || wg.clock_style == ClockStyle::NixieTube || wg.widget_theme != crate::config::WidgetTheme::Frost { 18.0 * scale } else { 0.0 };
             if wg.clock_style == ClockStyle::GlassCard || wg.clock_style == ClockStyle::NixieTube || wg.widget_theme != crate::config::WidgetTheme::Frost {
-                draw_card(x - pad_in, y - 10.0 * scale, x + box_w + pad_in, y + box_h + 6.0 * scale, 18.0 * scale);
+                draw_card_for("clock", x - pad_in, y - 10.0 * scale, x + box_w + pad_in, y + box_h + 6.0 * scale, 18.0 * scale);
             }
+            let c_fg_ov = fg_for("clock");
+            let c_wb = c_fg_ov.as_ref().unwrap_or(wb);
+            let c_ac_ov = ac_for("clock");
+            let c_ab = c_ac_ov.as_ref().unwrap_or(ab);
             hit_boxes.push(WidgetHitBox {
                 key: "clock",
                 label: "Clock",
@@ -1088,20 +1129,22 @@ pub unsafe fn draw_widgets(
                             asb,
                         );
                     }
-                    draw_txt(&time_str, fc, trect, ab);
+                    draw_txt(&time_str, fc, trect, c_ab);
                 } else {
-                    draw_txt(
-                        &time_str,
-                        fc,
-                        D2D_RECT_F {
-                            left: trect.left + 2.0,
-                            top: trect.top + 2.0,
-                            right: trect.right + 2.0,
-                            bottom: trect.bottom + 2.0,
-                        },
-                        sb,
-                    );
-                    draw_txt(&time_str, fc, trect, wb);
+                    if wg.text_shadow {
+                        draw_txt(
+                            &time_str,
+                            fc,
+                            D2D_RECT_F {
+                                left: trect.left + 2.0,
+                                top: trect.top + 2.0,
+                                right: trect.right + 2.0,
+                                bottom: trect.bottom + 2.0,
+                            },
+                            sb,
+                        );
+                    }
+                    draw_txt(&time_str, fc, trect, c_wb);
                 }
 
                 if wg.show_date {
@@ -1247,7 +1290,7 @@ pub unsafe fn draw_widgets(
             let ch = 84.0 * scale;
             let (x, y) = resolve_pos("stats", wg.stats_position, cw, ch, bottom_reserve);
             hit_boxes.push(WidgetHitBox { key: "stats", label: "System Stats", x, y, w: cw, h: ch });
-            draw_card(x, y, x + cw, y + ch, 14.0 * scale);
+            draw_card_for("stats", x, y, x + cw, y + ch, 14.0 * scale);
 
             let _ = fs.SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
             let pad_x = 14.0 * scale;
@@ -1308,7 +1351,7 @@ pub unsafe fn draw_widgets(
             let ph = 42.0 * scale;
             let (x, y) = resolve_pos("battery", wg.battery_position, pw, ph, bottom_reserve);
             hit_boxes.push(WidgetHitBox { key: "battery", label: "Battery", x, y, w: pw, h: ph });
-            draw_card(x, y, x + pw, y + ph, 12.0 * scale);
+            draw_card_for("battery", x, y, x + pw, y + ph, 12.0 * scale);
 
             let bx = x + 14.0 * scale;
             let by = y + 13.0 * scale;
@@ -1363,7 +1406,11 @@ pub unsafe fn draw_widgets(
             let ch = 196.0 * scale;
             let (x, y) = resolve_pos("calendar", wg.calendar_position, cw, ch, bottom_reserve);
             hit_boxes.push(WidgetHitBox { key: "calendar", label: "Calendar", x, y, w: cw, h: ch });
-            draw_card(x, y, x + cw, y + ch, 16.0 * scale);
+            draw_card_for("calendar", x, y, x + cw, y + ch, 16.0 * scale);
+            let cal_fg_ov = fg_for("calendar");
+            let cal_wb = cal_fg_ov.as_ref().unwrap_or(wb);
+            let cal_ac_ov = ac_for("calendar");
+            let cal_ab = cal_ac_ov.as_ref().unwrap_or(ab);
 
             let months = [
                 "JANUARY", "FEBRUARY", "MARCH", "APRIL", "MAY", "JUNE",
@@ -1376,14 +1423,19 @@ pub unsafe fn draw_widgets(
                 &format!("{}  {}", mname, st.wYear),
                 fs,
                 D2D_RECT_F { left: x, top: y + 8.0 * scale, right: x + cw, bottom: y + 32.0 * scale },
-                ab,
+                cal_ab,
             );
 
             let cell_w = (cw - 24.0 * scale) / 7.0;
             let cell_h = 22.0 * scale;
             let gx = x + 12.0 * scale;
             let gy = y + 34.0 * scale;
-            for (i, dname) in ["S", "M", "T", "W", "T", "F", "S"].iter().enumerate() {
+            let day_hdrs = if wg.week_starts_sunday {
+                ["S", "M", "T", "W", "T", "F", "S"]
+            } else {
+                ["M", "T", "W", "T", "F", "S", "S"]
+            };
+            for (i, dname) in day_hdrs.iter().enumerate() {
                 draw_txt(
                     dname,
                     fs,
@@ -1408,7 +1460,8 @@ pub unsafe fn draw_widgets(
             };
             let t = [0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4];
             let sy = if mo < 3 { yr - 1 } else { yr };
-            let start_dow = (sy + sy / 4 - sy / 100 + sy / 400 + t[(mo - 1).clamp(0, 11) as usize] + 1) % 7;
+            let dow_sun0 = (sy + sy / 4 - sy / 100 + sy / 400 + t[(mo - 1).clamp(0, 11) as usize] + 1) % 7;
+            let start_dow = if wg.week_starts_sunday { dow_sun0 } else { (dow_sun0 + 6) % 7 };
 
             for day in 1..=dim_days {
                 let idx = start_dow + (day - 1);
@@ -1423,10 +1476,10 @@ pub unsafe fn draw_widgets(
                             rect: D2D_RECT_F { left: rx + 3.0 * scale, top: ry + 1.0 * scale, right: rx + cell_w - 3.0 * scale, bottom: ry + cell_h - 1.0 * scale },
                             radiusX: 6.0 * scale, radiusY: 6.0 * scale,
                         },
-                        ab,
+                        cal_ab,
                     );
                 }
-                draw_txt(&day.to_string(), fs, rect, wb);
+                draw_txt(&day.to_string(), fs, rect, cal_wb);
             }
         }
     }
@@ -1440,7 +1493,7 @@ pub unsafe fn draw_widgets(
             let nh = 68.0 * scale;
             let (x, y) = resolve_pos("now_playing", wg.now_playing_position, nw, nh, bottom_reserve);
             hit_boxes.push(WidgetHitBox { key: "now_playing", label: "Now Playing", x, y, w: nw, h: nh });
-            draw_card(x, y, x + nw, y + nh, 15.0 * scale);
+            draw_card_for("now_playing", x, y, x + nw, y + nh, 15.0 * scale);
 
             let dot = D2D1_ELLIPSE {
                 point: D2D_POINT_2F { x: x + 22.0 * scale, y: y + nh * 0.5 },
@@ -1485,7 +1538,7 @@ pub unsafe fn draw_widgets(
             let wh = 76.0 * scale;
             let (x, y) = resolve_pos("weather", wg.weather_position, ww, wh, bottom_reserve);
             hit_boxes.push(WidgetHitBox { key: "weather", label: "Weather", x, y, w: ww, h: wh });
-            draw_card(x, y, x + ww, y + wh, 15.0 * scale);
+            draw_card_for("weather", x, y, x + ww, y + wh, 15.0 * scale);
             let _ = fd.SetTextAlignment(DWRITE_TEXT_ALIGNMENT_LEADING);
             let _ = fs.SetTextAlignment(DWRITE_TEXT_ALIGNMENT_LEADING);
             let _ = fd.SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
