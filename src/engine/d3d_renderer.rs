@@ -1019,6 +1019,9 @@ pub unsafe fn draw_widgets(
         })
     };
 
+    let w_scale = |key: &str| -> f32 {
+        scale * wg.per_widget_scale.get(key).copied().unwrap_or(1.0).clamp(0.5, 2.0)
+    };
     let bottom_reserve = if wg.show_audio_bars { 68.0 * scale } else { 0.0 };
 
     // ── 1. Digital Clock + Date + Optional Greeting (Minimal / GlassCard / NeonGlow) ──
@@ -1073,7 +1076,7 @@ pub unsafe fn draw_widgets(
             let box_w = if wg.show_seconds { 430.0 * scale } else { 360.0 * scale };
             let box_h = (if wg.show_greeting { 142.0 } else { 116.0 }) * scale;
             let (x, y) = resolve_pos("clock", wg.clock_position, box_w, box_h, bottom_reserve);
-            if wg.show_clock && crate::engine::widget_art::draw_bespoke_clock(rt, wg.widget_theme, x, y, scale, alpha, &st, cfg, fonts, &mut hit_boxes) {
+            if wg.show_clock && crate::engine::widget_art::draw_bespoke_clock(rt, wg.widget_theme, x, y, w_scale("clock"), alpha, &st, cfg, fonts, &mut hit_boxes) {
                 // Rendered bespoke silhouette (Arch, 24h Ruler, Nixie Tubes, Casio LCD, or Terminal)!
             } else {
             let align = match wg.clock_position {
@@ -1302,7 +1305,7 @@ pub unsafe fn draw_widgets(
             let cw = 264.0 * scale;
             let ch = 84.0 * scale;
             let (x, y) = resolve_pos("stats", wg.stats_position, cw, ch, bottom_reserve);
-            if crate::engine::widget_art::draw_bespoke_stats(rt, wg.widget_theme, x, y, scale, alpha, stats, fonts, &mut hit_boxes) {
+            if crate::engine::widget_art::draw_bespoke_stats(rt, wg.widget_theme, x, y, w_scale("stats"), alpha, stats, fonts, &mut hit_boxes) {
                 // Rendered bespoke meters (Aura thermal capsules, Orbit ring gauges, or Pixel RPG bars)!
             } else {
             hit_boxes.push(WidgetHitBox { key: "stats", label: "System Stats", x, y, w: cw, h: ch });
@@ -1422,7 +1425,7 @@ pub unsafe fn draw_widgets(
             let cw = 250.0 * scale;
             let ch = 196.0 * scale;
             let (x, y) = resolve_pos("calendar", wg.calendar_position, cw, ch, bottom_reserve);
-            if crate::engine::widget_art::draw_bespoke_calendar(rt, wg.widget_theme, x, y, scale, alpha, &st, wg.week_starts_sunday, fonts, &mut hit_boxes) {
+            if crate::engine::widget_art::draw_bespoke_calendar(rt, wg.widget_theme, x, y, w_scale("calendar"), alpha, &st, wg.week_starts_sunday, fonts, &mut hit_boxes) {
                 // Rendered bespoke calendar (Paper masking-tape × calendar or Pixel RPG inventory)!
             } else {
             hit_boxes.push(WidgetHitBox { key: "calendar", label: "Calendar", x, y, w: cw, h: ch });
@@ -1513,7 +1516,7 @@ pub unsafe fn draw_widgets(
             let nw = 320.0 * scale;
             let nh = 68.0 * scale;
             let (x, y) = resolve_pos("now_playing", wg.now_playing_position, nw, nh, bottom_reserve);
-            if crate::engine::widget_art::draw_bespoke_now_playing(rt, wg.widget_theme, x, y, scale, alpha, &st, audio, now_playing, fonts, &mut hit_boxes) {
+            if crate::engine::widget_art::draw_bespoke_now_playing(rt, wg.widget_theme, x, y, w_scale("now_playing"), alpha, &st, audio, now_playing, fonts, &mut hit_boxes) {
                 // Rendered bespoke media player (Tube Cassette Deck or Blueprint 20-bar EQ)!
             } else {
             hit_boxes.push(WidgetHitBox { key: "now_playing", label: "Now Playing", x, y, w: nw, h: nh });
@@ -1562,7 +1565,7 @@ pub unsafe fn draw_widgets(
             let ww = 228.0 * scale;
             let wh = 76.0 * scale;
             let (x, y) = resolve_pos("weather", wg.weather_position, ww, wh, bottom_reserve);
-            if crate::engine::widget_art::draw_bespoke_weather(rt, wg.widget_theme, x, y, scale, alpha, &st, weather, &wg.weather_city, fonts, &mut hit_boxes) {
+            if crate::engine::widget_art::draw_bespoke_weather(rt, wg.widget_theme, x, y, w_scale("weather"), alpha, &st, weather, &wg.weather_city, fonts, &mut hit_boxes) {
                 // Rendered bespoke weather (Aura sky sphere, Paper Polaroid sky, or Blueprint sun arc)!
             } else {
             hit_boxes.push(WidgetHitBox { key: "weather", label: "Weather", x, y, w: ww, h: wh });

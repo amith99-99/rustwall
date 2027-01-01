@@ -636,6 +636,59 @@
     z-index: 6;
   }
   .wc-item.locked { border-style: dashed !important; opacity: 0.88; }
+  .wc-art {
+    position: absolute;
+    cursor: grab;
+    user-select: none;
+    transform-origin: top left;
+    border-radius: 10px;
+    transition: box-shadow 0.16s var(--ease);
+  }
+  .wc-art:active { cursor: grabbing; }
+  .wc-art.sel {
+    outline: 2px solid var(--accent);
+    outline-offset: 4px;
+    box-shadow: 0 0 0 6px rgba(241,100,42,0.16);
+    z-index: 8;
+  }
+  .wc-art.locked { outline: 1.5px dashed rgba(255,255,255,0.45); outline-offset: 3px; }
+  .wc-resize-h {
+    position: absolute;
+    right: -7px;
+    bottom: -7px;
+    width: 12px;
+    height: 12px;
+    background: #fff;
+    border: 2px solid var(--accent);
+    border-radius: 3px;
+    cursor: nwse-resize;
+    z-index: 12;
+  }
+  .wc-desktop-icons {
+    position: absolute;
+    left: 10px;
+    top: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    pointer-events: none;
+    opacity: 0.45;
+  }
+  .wc-desktop-icons span {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    font-size: 7.5px;
+    color: #fff;
+  }
+  .wc-desktop-icons i {
+    width: 16px;
+    height: 14px;
+    border-radius: 3px;
+    background: rgba(255,255,255,0.68);
+    display: block;
+  }
 
   /* ── WIDGET LIBRARY (18 THEMED SETS!) ── */
   .wlib-shell {
@@ -1445,7 +1498,7 @@
       <img id="brandLogo" alt="RustWall" />
       <div>
         <div class="brand-title">RustWall</div>
-        <div class="brand-sub" id="brandVer">Studio v2.6.0</div>
+        <div class="brand-sub" id="brandVer">Studio v2.7.0</div>
       </div>
     </div>
 
@@ -2631,6 +2684,82 @@ const WIDGET_SETS = [
   { id:'RustForge', name:'RustForge', desc:'Signature RustWall brushed bronze & ember glow', bg:'linear-gradient(155deg,#24150e 0%,#120a07 100%)', fg:'#fff2e6', dim:'#e0b899', border:'rgba(241,100,42,0.62)', accent:'#f9762e', r:'11px', tex:'' },
 ];
 
+function renderWidgetArtCard(s, type, ov = null) {
+  const now = new Date();
+  const hhmm = String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
+  const dayNum = now.getDate();
+  const dayName = now.toLocaleDateString('en-US',{weekday:'short'});
+  const monName = now.toLocaleDateString('en-US',{month:'short'});
+  const bg = (ov && ov.window) ? `rgba(${Math.round(ov.window[0]*255)},${Math.round(ov.window[1]*255)},${Math.round(ov.window[2]*255)},${ov.window[3].toFixed(2)})` : s.bg;
+  const fg = (ov && ov.letters) ? wdRgbaToHex(ov.letters) : s.fg;
+  const ac = (ov && ov.highlights) ? wdRgbaToHex(ov.highlights) : s.accent;
+  const br = (ov && ov.frame) ? wdRgbaToHex(ov.frame) : s.border;
+  const style = `background:${bg};color:${fg};border:1px solid ${br};border-radius:${s.r};`;
+  const cls = `wmini ${s.tex}`;
+
+  if ((s.id === 'Orbit' || s.id === 'Neon') && type === 'clock') {
+    return `<div class="wmini" style="width:168px;height:102px;background:transparent;box-shadow:none;padding:0"><svg viewBox="0 0 180 110" style="width:100%;height:100%"><ellipse cx="90" cy="55" rx="72" ry="38" fill="none" stroke="rgba(244,234,214,0.45)" stroke-width="1.2"/><ellipse cx="90" cy="55" rx="64" ry="33" fill="none" stroke="rgba(244,234,214,0.28)" stroke-width="0.9"/><text x="90" y="13" text-anchor="middle" fill="${fg}" font-size="8" opacity=".75">XII</text><text x="169" y="58" text-anchor="middle" fill="${fg}" font-size="8" opacity=".75">III</text><text x="90" y="103" text-anchor="middle" fill="${fg}" font-size="8" opacity=".75">VI</text><text x="12" y="58" text-anchor="middle" fill="${fg}" font-size="8" opacity=".75">IX</text><circle cx="24" cy="40" r="6" fill="#0d1424" stroke="${fg}" stroke-width="1.3"/><circle cx="62" cy="55" r="8" fill="${ac}"/><text x="78" y="54" fill="${fg}" font-size="13" font-weight="700">${hhmm}</text><text x="78" y="67" fill="${fg}" opacity=".75" font-size="8.5">${dayName}, ${dayNum} ${monName}</text></svg></div>`;
+  }
+  if ((s.id === 'Aura' || s.id === 'Vapor') && type === 'clock') {
+    return `<div class="wmini" style="width:94px;height:122px;border-radius:48px 48px 14px 14px;background:${ov&&ov.window?bg:(s.id==='Aura'?'radial-gradient(circle at 65% 28%,#84b8ff 0%,#3362e0 55%,#ff5d94 100%)':'radial-gradient(circle at 65% 28%,#f0b0ff 0%,#5f328c 55%,#3cd9cc 100%)')};border:1px solid ${br};color:${fg};text-align:center;justify-content:flex-end;padding-bottom:10px"><div style="font-size:21px;font-weight:700;letter-spacing:-.04em">${hhmm}</div><div style="font-size:8.5px;opacity:.85">${dayName}, ${dayNum}</div></div>`;
+  }
+  if ((s.id === 'Aura' || s.id === 'Vapor') && type === 'stats') {
+    return `<div class="wmini" style="background:transparent;box-shadow:none;flex-direction:row;align-items:flex-end;justify-content:center;gap:7px;padding:6px;width:128px">${[['CPU',28,'#ff7a45'],['RAM',64,'#ffd147'],['PWR',88,'#5ce5ff']].map(([l,v,c])=>`<div style="display:flex;flex-direction:column;align-items:center;gap:3px"><div style="width:26px;height:74px;border-radius:14px;border:1px solid rgba(255,255,255,.32);background:linear-gradient(180deg,#2a2166 0%,${c} 100%);display:flex;align-items:flex-start;justify-content:center;padding-top:6px;font-size:9px;font-weight:700;color:#fff">${v}</div><span style="font-size:8px;color:#d6d8e8">${l}</span></div>`).join('')}</div>`;
+  }
+  if ((s.id === 'Aura' || s.id === 'Orbit') && type === 'weather') {
+    return `<div class="wmini" style="width:104px;height:104px;border-radius:50%;background:${ov&&ov.window?bg:'radial-gradient(circle at 68% 30%,#e8c86d 0%,#2864b8 55%,#122b59 100%)'};border:1.5px solid ${br};color:${fg};text-align:center;justify-content:center;align-items:center"><div style="font-size:26px;font-weight:700;line-height:1">22°</div><div style="font-size:9px;opacity:.9">Clear Sky</div></div>`;
+  }
+  if (s.id === 'Blueprint' && type === 'clock') {
+    return `<div class="wmini" style="width:176px;height:68px;background:transparent;box-shadow:none;justify-content:center;gap:4px;padding:4px"><div style="position:relative;height:40px;border-radius:4px;background:#f7f2e3;border:1.5px solid #354152;color:#1f252e;display:flex;flex-direction:column;justify-content:space-between;padding:3px 6px"><div style="display:flex;justify-content:space-between;font-size:7px;font-weight:700;border-bottom:1px dashed rgba(0,0,0,.22);padding-bottom:2px"><span>0</span><span>4</span><span>8</span><span>12</span><span>16</span><span>20</span><span>24</span></div><div style="font-size:8px;opacity:.7">${dayName}, ${dayNum} ${monName}</div><div style="position:absolute;left:46%;top:-3px;bottom:-4px;width:2px;background:#eb3324"></div></div><div style="margin-left:34%;width:44px;text-align:center;font-size:9.5px;font-weight:700;background:#eb3324;color:#fff;border-radius:4px;padding:2px 0">${hhmm}</div></div>`;
+  }
+  if (s.id === 'Blueprint' && type === 'weather') {
+    return `<div class="wmini wmini-grid-tex" style="${style};padding:8px;width:146px"><svg viewBox="0 0 120 68" style="width:100%;height:60px"><path d="M12,50 Q60,-6 108,50" fill="none" stroke="#a6d4ff" stroke-width="1.4" stroke-dasharray="3 3"/><line x1="8" y1="50" x2="112" y2="50" stroke="#a6d4ff" stroke-width="1.2"/><circle cx="48" cy="24" r="5" fill="${ac}"/></svg><div style="display:flex;justify-content:space-between;font-size:10px;font-weight:700"><span>22°</span><span style="opacity:.75;font-weight:500">Sun Arc</span></div></div>`;
+  }
+  if (s.id === 'Blueprint' && type === 'music') {
+    return `<div class="wmini wmini-grid-tex" style="${style};width:152px"><div class="wmini-bars" style="height:46px;gap:2px">${[24,42,60,78,50,66,90,72,48,60,82,54,36,48].map(v=>`<i style="height:${v}%;background:#9fd0ff;border-radius:1px"></i>`).join('')}</div><div class="wmini-sub" style="color:#b8dbff">EQ Analyzer</div></div>`;
+  }
+  if ((s.id === 'Paper' || s.id === 'Poster' || s.id === 'Brutalist') && type === 'calendar') {
+    return `<div class="wmini" style="width:156px;height:122px;background:${ov&&ov.window?bg:'#faf6eb'};color:${ov&&ov.letters?fg:'#1b1d22'};border-radius:2px;box-shadow:0 10px 24px rgba(0,0,0,.42);padding:10px 8px 6px"><div style="position:absolute;top:-3px;left:10px;width:24px;height:9px;background:rgba(240,214,142,.92);transform:rotate(-8deg)"></div><div style="position:absolute;top:-3px;right:10px;width:24px;height:9px;background:rgba(240,214,142,.92);transform:rotate(8deg)"></div><div style="display:flex;justify-content:space-between;font-size:10px;font-weight:700;color:#2451ad"><span>${monName}</span><span style="color:#222">2027</span></div><div style="display:grid;grid-template-columns:repeat(7,1fr);background:#2451ad;color:#fff;font-size:6.5px;text-align:center;border-radius:1px;padding:1px 0;margin-top:2px"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div><div class="wmini-cal" style="gap:1px">${Array.from({length:21},(_,i)=>`<span style="${i<10?'text-decoration:line-through;opacity:.45':i===10?'border:1.5px solid #dc2929;border-radius:50%;color:#dc2929;font-weight:700':''}">${i+1}</span>`).join('')}</div></div>`;
+  }
+  if ((s.id === 'Paper' || s.id === 'Poster' || s.id === 'Brutalist') && type === 'weather') {
+    return `<div class="wmini" style="width:136px;height:112px;background:#faf8f3;color:#1d2026;border-radius:8px;padding:6px 6px 8px;box-shadow:0 10px 22px rgba(0,0,0,.4)"><svg viewBox="0 0 120 68" style="width:100%;height:68px;border-radius:4px"><rect width="120" height="68" fill="#a8c9e8"/><ellipse cx="28" cy="68" rx="48" ry="22" fill="#eef2f7"/><ellipse cx="92" cy="70" rx="46" ry="20" fill="#dce4f0"/><path d="M28,62 L29,24 M29,44 L17,30 M29,38 L42,26" stroke="#614636" stroke-width="3.2" stroke-linecap="round"/><text x="92" y="34" text-anchor="middle" fill="#3a4557" font-size="22" font-weight="800">${dayNum}</text><text x="92" y="45" text-anchor="middle" fill="#526075" font-size="7.5" font-weight="600">${monName}</text></svg><div style="display:flex;justify-content:space-between;font-size:10px;font-weight:700;padding:2px 2px 0"><span>22° Clear</span><span style="font-size:8px;opacity:.6">Polaroid</span></div></div>`;
+  }
+  if (s.id === 'Tube' && type === 'clock') {
+    return `<div class="wmini" style="width:146px;height:94px;background:transparent;box-shadow:none;flex-direction:row;align-items:flex-end;justify-content:center;gap:4px;padding:4px">${hhmm.replace(':','').split('').map(d=>`<div style="width:28px;height:74px;border-radius:14px 14px 3px 3px;background:#120804;border:1px solid rgba(255,152,58,.52);border-bottom:9px solid #804822;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;color:${fg};text-shadow:0 0 8px ${ac}">${d}</div>`).join('')}</div>`;
+  }
+  if ((s.id === 'Tube' || s.id === 'Lcd') && type === 'music') {
+    return `<div class="wmini" style="width:148px;background:#261d19;border:1px solid rgba(255,160,72,.35);border-radius:9px;padding:8px"><div style="background:#eddab8;color:#261d19;font-size:8.5px;font-weight:700;text-align:center;border-radius:3px;padding:3px 2px">SIDE A · MIXTAPE</div><div style="margin-top:8px;background:#120e0c;border-radius:5px;height:40px;display:flex;align-items:center;justify-content:space-evenly"><span style="width:22px;height:22px;border-radius:50%;border:2.5px dashed ${ac}"></span><span style="width:22px;height:22px;border-radius:50%;border:2.5px dashed ${ac}"></span></div></div>`;
+  }
+  if (type === 'music' || type === 'now_playing') {
+    if (['Frost','Obsidian','Aura','Vapor','RustForge'].includes(s.id)) {
+      return `<div class="wmini" style="width:118px;height:118px;background:${ov&&ov.window?bg:'linear-gradient(155deg,#101726 0%,#070a12 100%)'};border:1px solid ${br};border-radius:16px;align-items:center;justify-content:center;box-shadow:0 12px 28px rgba(0,0,0,.55)"><svg viewBox="0 0 80 80" style="width:78px;height:78px"><circle cx="40" cy="40" r="36" fill="#090a0d" stroke="rgba(255,255,255,.12)" stroke-width="1"/><circle cx="40" cy="40" r="29" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="1"/><circle cx="40" cy="40" r="22" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="1"/><circle cx="40" cy="40" r="12" fill="#c78a54"/><circle cx="40" cy="40" r="2.6" fill="#090a0d"/></svg><div style="font-size:8px;color:${fg};opacity:.78;margin-top:2px">Vinyl Player</div></div>`;
+    }
+  }
+  if (s.id === 'Pixel' && type === 'calendar') {
+    return `<div class="wmini" style="width:152px;height:122px;background:${ov&&ov.window?bg:'#183b35'};border:3px solid ${ov&&ov.frame?br:'#b98242'};box-shadow:inset 0 0 0 2px #3b2714,0 10px 22px rgba(0,0,0,.48);border-radius:2px;color:${fg};padding:8px"><div style="font-size:9.5px;font-weight:700;color:${ac};text-align:center">${monName} 2027</div><div class="wmini-cal" style="gap:1.5px;margin-top:4px">${Array.from({length:21},(_,i)=>`<span style="border:1px solid #2b5c52;${i===10?`background:${ac};color:#1b150b;font-weight:700;outline:1.5px solid #fff`:''}">${i+1}</span>`).join('')}</div></div>`;
+  }
+  if (s.id === 'Pixel' && type === 'stats') {
+    return `<div class="wmini" style="width:146px;background:#211d2b;border:2.5px solid #d9ab3d;border-radius:2px;color:#faf0cc;gap:6px;justify-content:center">${[['CPU',38,'#f04347'],['RAM',68,'#3d9eff'],['PWR',88,'#47e06b']].map(([l,v,c])=>`<div style="display:flex;align-items:center;gap:5px;font-size:8.5px;font-weight:700"><span style="width:24px">${l}</span><div style="flex:1;height:9px;background:#3a3447;border:1px solid #000"><div style="width:${v}%;height:100%;background:${c}"></div></div></div>`).join('')}</div>`;
+  }
+  if ((s.id === 'Orbit' || s.id === 'Neon') && type === 'stats') {
+    return `<div class="wmini" style="width:144px;background:transparent;box-shadow:none;flex-direction:row;align-items:center;justify-content:center;gap:6px;padding:4px">${[['CPU',28,'#47d6ff'],['RAM',62,'#a370ff'],['PWR',90,'#47f5a8']].map(([l,v,c])=>`<svg viewBox="0 0 48 48" style="width:42px;height:42px"><circle cx="24" cy="24" r="18" fill="rgba(10,16,28,.8)" stroke="rgba(255,255,255,.15)" stroke-width="4"/><circle cx="24" cy="24" r="18" fill="none" stroke="${c}" stroke-width="4" stroke-dasharray="${(v*1.13).toFixed(0)} 114" transform="rotate(-90 24 24)"/><text x="24" y="25" text-anchor="middle" fill="#fff" font-size="9" font-weight="700">${v}%</text><text x="24" y="34" text-anchor="middle" fill="#9bc2e0" font-size="6">${l}</text></svg>`).join('')}</div>`;
+  }
+  if (s.id === 'Terminal' && type === 'clock') {
+    return `<div class="wmini wmini-scan-tex" style="${style};padding:0;width:154px"><div style="background:#0d2116;padding:4px 8px;font-size:8px;color:#55ff8c;display:flex;gap:4px;align-items:center"><i style="width:6px;height:6px;border-radius:50%;background:#ff5c57"></i><i style="width:6px;height:6px;border-radius:50%;background:#febc2e"></i><i style="width:6px;height:6px;border-radius:50%;background:#28c840"></i><span style="margin-left:4px;opacity:.7">~/clock</span></div><div style="padding:10px;font-family:ui-monospace,monospace"><div style="font-size:20px;font-weight:700">&gt;${hhmm}<span style="display:inline-block;width:7px;height:14px;background:${ac};margin-left:2px;vertical-align:middle"></span></div><div style="font-size:8.5px;opacity:.75">$ date → ${dayName}</div></div></div>`;
+  }
+  if (s.id === 'Lcd' && type === 'clock') {
+    return `<div class="wmini" style="width:148px;background:#292b2e;border:1.5px solid #4d5157;border-radius:10px;padding:8px"><div style="font-size:7px;color:#cfd4dc;letter-spacing:.08em;margin-bottom:4px">RUSTWALL CHRONO</div><div class="wmini-scan-tex" style="flex:1;background:#a3b88f;border-radius:4px;color:#142112;font-family:ui-monospace,monospace;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative"><span style="position:absolute;font-size:22px;font-weight:700;opacity:.10">88:88</span><span style="font-size:22px;font-weight:700">${hhmm}</span><span style="font-size:8px">${dayName.toUpperCase()}</span></div></div>`;
+  }
+
+  if (type === 'clock') return `<div class="${cls}" style="${style};width:146px"><span class="wmini-tag">Clock</span><div class="wmini-clock">${hhmm}</div><div class="wmini-sub" style="color:${s.dim}">${dayName}, ${dayNum} ${monName}</div></div>`;
+  if (type === 'analog') return `<div class="wmini" style="width:98px;height:98px;border-radius:50%;${style};align-items:center;justify-content:center"><svg viewBox="0 0 60 60" style="width:74px;height:74px"><circle cx="30" cy="30" r="26" fill="none" stroke="${br}" stroke-width="1.5"/><line x1="30" y1="30" x2="30" y2="14" stroke="${fg}" stroke-width="2.4" stroke-linecap="round"/><line x1="30" y1="30" x2="43" y2="30" stroke="${fg}" stroke-width="1.8" stroke-linecap="round"/><line x1="30" y1="30" x2="38" y2="13" stroke="${ac}" stroke-width="1.2"/></svg></div>`;
+  if (type === 'calendar') return `<div class="${cls}" style="${style};width:144px"><span class="wmini-tag" style="color:${ac}">${monName.toUpperCase()}</span><div class="wmini-cal">${Array.from({length:21},(_,i)=>`<span class="${i===10?'today':''}" style="${i===10?`background:${ac};color:#fff`:''}">${i+1}</span>`).join('')}</div></div>`;
+  if (type === 'stats') return `<div class="${cls}" style="${style};width:146px"><span class="wmini-tag">System</span><div><div class="wmini-sub">CPU <b>18%</b></div><div class="wmini-prog"><b style="width:28%;background:${ac}"></b></div></div><div><div class="wmini-sub">RAM <b>54%</b></div><div class="wmini-prog"><b style="width:54%;background:${fg}"></b></div></div></div>`;
+  if (type === 'music' || type === 'now_playing') return `<div class="${cls}" style="${style};width:148px"><span class="wmini-tag">Music</span><div class="wmini-bars">${[35,68,90,52,78,44,64,30].map(v=>`<i style="height:${v}%;background:${ac}"></i>`).join('')}</div><div class="wmini-sub" style="color:${s.dim}">Now Playing</div></div>`;
+  if (type === 'weather') return `<div class="${cls}" style="${style};width:132px"><span class="wmini-tag">Weather</span><div class="wmini-clock">22°</div><div class="wmini-sub" style="color:${s.dim}">Clear Sky</div></div>`;
+  return `<div class="${cls}" style="${style};width:128px"><span class="wmini-tag">Power</span><div class="wmini-clock" style="font-size:20px">96%</div><div class="wmini-prog"><b style="width:96%;background:${ac}"></b></div></div>`;
+}
+
 function applyWidgetSet(setObj) {
   const wg = STATE.cfg.widgets;
   wg.widget_theme = setObj.id;
@@ -2927,17 +3056,12 @@ function renderWidgets(root) {
       </div>
 
       <div style="border-top:1px solid rgba(255,255,255,0.08);padding-top:10px">
-        <div class="wd-sec-lbl">Details</div>
+        <div class="wd-sec-lbl">On the desktop</div>
         <div class="wd-det-row">
-          <span>Shadow under letters</span>
-          <label class="switch"><input type="checkbox" id="inspShadow" ${wg.text_shadow !== false ? 'checked' : ''}/><span class="track"></span></label>
+          <span>Size</span>
+          <span id="inspSzLbl" style="font-weight:600;color:#fff">${Math.round(((wg.per_widget_scale && wg.per_widget_scale[WIDGET_SELECTED]) || 1.0) * 100)}%</span>
         </div>
-        ${WIDGET_SELECTED === 'calendar' ? `
-          <div class="wd-det-row">
-            <span>Week begins on Sunday</span>
-            <label class="switch"><input type="checkbox" id="inspSunday" ${wg.week_starts_sunday !== false ? 'checked' : ''}/><span class="track"></span></label>
-          </div>
-        ` : ''}
+        <input type="range" id="inspSzRange" min="0.5" max="1.9" step="0.05" value="${(wg.per_widget_scale && wg.per_widget_scale[WIDGET_SELECTED]) || 1.0}" style="width:100%;margin-bottom:8px"/>
         <div class="wd-det-row">
           <span>Lock in place</span>
           <label class="switch"><input type="checkbox" id="inspLockOne" ${isSelLocked ? 'checked' : ''}/><span class="track"></span></label>
@@ -3029,15 +3153,18 @@ function renderWidgets(root) {
     </div>
 
     <div class="wd-shell">
-      <div class="widget-canvas" id="widgetCanvas" style="margin-bottom:0;aspect-ratio:16/9">
+      <div class="widget-canvas" id="widgetCanvas" style="margin-bottom:0;aspect-ratio:16/9;background:radial-gradient(circle at 22% 24%,rgba(241,100,42,0.38),transparent 52%),radial-gradient(circle at 78% 72%,rgba(45,65,105,0.35),transparent 55%),linear-gradient(145deg,#2a1610 0%,#120d0c 100%)">
+        <div class="wc-desktop-icons">
+          <span><i></i>PC</span><span><i></i>Files</span><span><i></i>Rust</span><span><i></i>Apps</span>
+        </div>
         ${dragDefs.map(([key, label, , fallback]) => {
           const p = cp[key] || defaultPct(fallback);
           const locked = wg.lock_all || wg.locked_widgets.includes(key);
-          const ov = wg.per_widget_colors[key] || {};
-          const wbg = ov.window ? `background:rgba(${Math.round(ov.window[0]*255)},${Math.round(ov.window[1]*255)},${Math.round(ov.window[2]*255)},${ov.window[3].toFixed(2)});` : `background:${activeSetObj.bg};`;
-          const wfg = ov.letters ? `color:${wdRgbaToHex(ov.letters)};` : `color:${activeSetObj.fg};`;
-          const wbr = ov.frame ? `border-color:${wdRgbaToHex(ov.frame)};` : `border-color:${activeSetObj.border};`;
-          return `<div class="wc-item ${WIDGET_SELECTED===key?'sel':''} ${locked?'locked':''}" data-wkey="${key}" style="left:${(p[0]*100).toFixed(1)}%;top:${(p[1]*100).toFixed(1)}%;${wbg}${wfg}${wbr}">${locked?'🔒 ':'⋮⋮ '}${label}</div>`;
+          const ov = wg.per_widget_colors[key] || null;
+          const sc = (wg.per_widget_scale && wg.per_widget_scale[key]) || 1.0;
+          const isSel = WIDGET_SELECTED === key;
+          const artHtml = renderWidgetArtCard(activeSetObj, key === 'now_playing' ? 'music' : key, ov);
+          return `<div class="wc-art ${isSel?'sel':''} ${locked?'locked':''}" data-wkey="${key}" title="${label}" style="left:${(p[0]*100).toFixed(1)}%;top:${(p[1]*100).toFixed(1)}%;transform:scale(${sc.toFixed(2)})">${artHtml}${isSel && !locked ? `<div class="wc-resize-h" data-rz="${key}" title="Drag to resize"></div>` : ''}</div>`;
         }).join('')}
         ${dragDefs.length === 0 ? `<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--text-3);font-size:12.5px">Enable any widget below or open Library to add themed sets</div>` : ''}
       </div>
@@ -3237,7 +3364,17 @@ function renderWidgets(root) {
       }
     });
     let dragging = null;
-    canvas.querySelectorAll('.wc-item').forEach(el => {
+    let resizing = null;
+    canvas.querySelectorAll('.wc-resize-h').forEach(rh => {
+      rh.addEventListener('mousedown', e => {
+        e.preventDefault();
+        e.stopPropagation();
+        const key = rh.dataset.rz;
+        wg.per_widget_scale = wg.per_widget_scale || {};
+        resizing = { key, sx: e.clientX, sy: e.clientY, start: wg.per_widget_scale[key] || 1.0, el: rh.parentElement };
+      });
+    });
+    canvas.querySelectorAll('.wc-art').forEach(el => {
       el.addEventListener('mousedown', e => {
         if (e.button !== 0) return;
         e.preventDefault();
@@ -3305,6 +3442,18 @@ function renderWidgets(root) {
       });
     });
     window.onmousemove = e => {
+      if (resizing) {
+        const delta = ((e.clientX - resizing.sx) + (e.clientY - resizing.sy)) / 180.0;
+        const nv = Math.max(0.5, Math.min(1.9, resizing.start + delta));
+        wg.per_widget_scale[resizing.key] = nv;
+        resizing.el.style.transform = `scale(${nv.toFixed(2)})`;
+        const lbl = document.getElementById('inspSzLbl');
+        if (lbl) lbl.textContent = Math.round(nv * 100) + '%';
+        const rng = document.getElementById('inspSzRange');
+        if (rng) rng.value = nv.toFixed(2);
+        syncConfig(false);
+        return;
+      }
       if (!dragging || dragging.locked) return;
       if (Math.abs(e.clientX - dragging.sx) > 3 || Math.abs(e.clientY - dragging.sy) > 3) dragging.moved = true;
       if (!dragging.moved) return;
@@ -3317,6 +3466,7 @@ function renderWidgets(root) {
       syncConfig(false);
     };
     window.onmouseup = () => {
+      if (resizing) { resizing = null; syncConfig(true); return; }
       if (!dragging) return;
       const wasClick = !dragging.moved;
       const key = dragging.key;
@@ -3382,8 +3532,28 @@ function renderWidgets(root) {
     wg.custom_positions[WIDGET_SELECTED] = [cur[0], 0.46];
     syncConfig(true); renderWidgets(root);
   };
+  const iSz = document.getElementById('inspSzRange');
+  if (iSz && WIDGET_SELECTED) {
+    paintSliderFill(iSz);
+    iSz.oninput = e => {
+      paintSliderFill(iSz);
+      wg.per_widget_scale = wg.per_widget_scale || {};
+      const nv = parseFloat(e.target.value);
+      wg.per_widget_scale[WIDGET_SELECTED] = nv;
+      const lbl = document.getElementById('inspSzLbl');
+      if (lbl) lbl.textContent = Math.round(nv * 100) + '%';
+      const tile = document.querySelector(`.wc-art[data-wkey="${WIDGET_SELECTED}"]`);
+      if (tile) tile.style.transform = `scale(${nv.toFixed(2)})`;
+      syncConfig(false);
+    };
+  }
   const irc = document.getElementById('inspResetCol');
-  if (irc && WIDGET_SELECTED) irc.onclick = () => { delete wg.per_widget_colors[WIDGET_SELECTED]; syncConfig(true); renderWidgets(root); };
+  if (irc && WIDGET_SELECTED) irc.onclick = () => {
+    delete wg.per_widget_colors[WIDGET_SELECTED];
+    if (wg.per_widget_scale) delete wg.per_widget_scale[WIDGET_SELECTED];
+    syncConfig(true);
+    renderWidgets(root);
+  };
 
   root.querySelectorAll('[data-pal]').forEach(b => b.onclick = () => {
     if (!WIDGET_SELECTED) return;

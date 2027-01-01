@@ -292,6 +292,8 @@ pub struct SavedArrangement {
     pub custom_positions: HashMap<String, [f32; 2]>,
     pub widget_opacity: f32,
     pub widget_scale: f32,
+    #[serde(default)]
+    pub per_widget_scale: HashMap<String, f32>,
     pub text_shadow: bool,
     pub week_starts_sunday: bool,
     pub locked_widgets: Vec<String>,
@@ -335,6 +337,8 @@ pub struct WidgetConfig {
     pub audio_bar_color: [f32; 3],
     pub widget_opacity: f32,
     pub widget_scale: f32,
+    #[serde(default)]
+    pub per_widget_scale: HashMap<String, f32>,
     #[serde(default)]
     pub lock_all: bool,
     #[serde(default)]
@@ -385,6 +389,7 @@ impl Default for WidgetConfig {
             audio_bar_color: [0.95, 0.39, 0.16],
             widget_opacity: 0.92,
             widget_scale: 1.0,
+            per_widget_scale: HashMap::new(),
             lock_all: false,
             always_on_top: false,
             text_shadow: true,

@@ -9,12 +9,22 @@ Built for **near-zero RAM overhead**, **smooth 60 FPS GPU rendering**, and **uni
 ## Download & Install (Windows 10/11)
 
 Grab the latest release from [GitHub Releases](https://github.com/amith99-99/rustwall/releases/latest):
-- **`RustWall-Setup-v2.6.0.exe`** — Recommended installer (Start Menu, Desktop shortcut, optional Start with Windows, clean uninstaller)
+- **`RustWall-Setup-v2.7.0.exe`** — Recommended installer (Start Menu, Desktop shortcut, optional Start with Windows, clean uninstaller)
 - **`RustWall.exe`** — Standalone portable executable
 
 ---
 
-## What's New in v2.6.0
+## What's New in v2.7.0
+- **Live Illustrated Artwork Canvas in Studio!** — No more plain gray `⋮⋮ Clock` pills! The **Desktop Widgets** editor canvas now renders the **real full-fidelity widget artwork** floating over a desktop preview with a **corner drag-to-resize handle**, per-widget **`Size %` slider**, and instant live recoloring!
+- **Massively Upgraded Direct2D Desktop Artwork (`widget_art.rs`)**:
+  - **Celestial Roman-Numeral Elliptical Orbit Clock** (`XII`, `III`, `VI`, `IX`, double orbit rings, glowing sun & live orbiting moon!)
+  - **Glossy Turntable Vinyl Player** (multi-groove disc, kraft center label, soft drop shadow, live spinning highlight!)
+  - **Pinned Folded-Spine Desk Calendar** (angled masking tape, blue header stripe, real `×` cross-outs & red circle on today!)
+  - **Illustrated Snowy Tree Polaroid** (sky, snow hills, branching tree with snow tufts & bold oversized day number!)
+  - **Upgraded RPG Pixel Inventory Calendar** (beveled double brass/wood frame, recessed emerald slots & **4-corner white cursor brackets** around today!)
+- **Per-Widget Independent Scaling (`per_widget_scale`)** — Resize any single widget (`50%–190%`) right from the canvas corner handle or Inspector slider!
+
+## Previously in v2.6.0
 - **Bespoke Handcrafted Direct2D Widget Artwork (`widget_art.rs`)!** — Every flagship set now has **genuinely unique shapes, hardware metaphors & illustrations** instead of recolored rectangles:
   - **Aura / Vapor**: Tall luminous **Arch Clock** with radial ambient glow, **3 vertical thermal capsules** (`CPU / RAM / PWR`), and a **circular Sky Weather Orb**!
   - **Blueprint**: **24-Hour Horizontal Drafting Ruler Clock** (graduated ticks + moving red needle!), **Parabolic Sun-Arc Weather Diagram**, and **20-bar Technical Equalizer**!

@@ -295,6 +295,75 @@ pub unsafe fn draw_bespoke_clock(
             true
         }
 
+        // ── ORBIT: Celestial Roman-Numeral Elliptical Orbit Clock! ──
+        WidgetTheme::Orbit => {
+            let bw = 276.0 * scale;
+            let bh = 166.0 * scale;
+            hit_boxes.push(WidgetHitBox { key: "clock", label: "Celestial Orbit", x, y, w: bw, h: bh });
+            let cx = x + bw * 0.5;
+            let cy = y + bh * 0.5;
+            let rx = bw * 0.41;
+            let ry = bh * 0.34;
+            if let (Some(ref line_b), Some(ref dim_b), Some(ref gold_b), Some(ref wb), Some(ref fs), Some(ref fd)) = (
+                br(rt, 0.94, 0.90, 0.82, 0.46 * alpha),
+                br(rt, 0.94, 0.90, 0.82, 0.72 * alpha),
+                br(rt, 0.98, 0.78, 0.30, alpha),
+                br(rt, 1.0, 0.98, 0.95, alpha),
+                &fonts.stats,
+                &fonts.date,
+            ) {
+                // Double concentric orbit ellipses
+                rt.DrawEllipse(&D2D1_ELLIPSE { point: D2D_POINT_2F { x: cx, y: cy }, radiusX: rx, radiusY: ry }, line_b, 1.2 * scale, None);
+                rt.DrawEllipse(&D2D1_ELLIPSE { point: D2D_POINT_2F { x: cx, y: cy }, radiusX: rx * 0.90, radiusY: ry * 0.86 }, line_b, 0.8 * scale, None);
+                // 12 radial tick marks & cardinal Roman numerals
+                let romans = ["XII","I","II","III","IV","V","VI","VII","VIII","IX","X","XI"];
+                let _ = fs.SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER);
+                let _ = fs.SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
+                for i in 0..12 {
+                    let a = (i as f32 / 12.0) * std::f32::consts::TAU - std::f32::consts::FRAC_PI_2;
+                    let tx = cx + a.cos() * rx * 1.14;
+                    let ty = cy + a.sin() * ry * 1.20;
+                    rt.DrawLine(
+                        D2D_POINT_2F { x: cx + a.cos() * rx * 0.90, y: cy + a.sin() * ry * 0.86 },
+                        D2D_POINT_2F { x: cx + a.cos() * rx, y: cy + a.sin() * ry },
+                        line_b,
+                        1.0 * scale,
+                        None,
+                    );
+                    if i % 3 == 0 || i % 2 == 0 {
+                        txt(rt, romans[i], fs, D2D_RECT_F { left: tx - 16.0 * scale, top: ty - 9.0 * scale, right: tx + 16.0 * scale, bottom: ty + 9.0 * scale }, dim_b);
+                    }
+                }
+                // Live orbiting crescent moon dot
+                let frac = ((st.wHour as f32 + st.wMinute as f32 / 60.0) / 12.0) * std::f32::consts::TAU - std::f32::consts::FRAC_PI_2;
+                let mx = cx + frac.cos() * rx;
+                let my = cy + frac.sin() * ry;
+                if let Some(ref moon_bg) = br(rt, 0.08, 0.12, 0.20, alpha) {
+                    rt.FillEllipse(&D2D1_ELLIPSE { point: D2D_POINT_2F { x: mx, y: my }, radiusX: 7.0 * scale, radiusY: 7.0 * scale }, moon_bg);
+                }
+                rt.DrawEllipse(&D2D1_ELLIPSE { point: D2D_POINT_2F { x: mx, y: my }, radiusX: 7.0 * scale, radiusY: 7.0 * scale }, wb, 1.3 * scale, None);
+
+                // Radiant sun emblem on left side of center
+                let sun_x = cx - 54.0 * scale;
+                for r_i in 0..12 {
+                    let ra = (r_i as f32 / 12.0) * std::f32::consts::TAU;
+                    rt.DrawLine(
+                        D2D_POINT_2F { x: sun_x + ra.cos() * 11.0 * scale, y: cy + ra.sin() * 11.0 * scale },
+                        D2D_POINT_2F { x: sun_x + ra.cos() * 18.0 * scale, y: cy + ra.sin() * 18.0 * scale },
+                        gold_b, 1.3 * scale, None,
+                    );
+                }
+                rt.FillEllipse(&D2D1_ELLIPSE { point: D2D_POINT_2F { x: sun_x, y: cy }, radiusX: 9.0 * scale, radiusY: 9.0 * scale }, gold_b);
+
+                // Centered crisp date & time
+                let _ = fd.SetTextAlignment(DWRITE_TEXT_ALIGNMENT_LEADING);
+                txt(rt, &time_str, fd, D2D_RECT_F { left: cx - 28.0 * scale, top: cy - 22.0 * scale, right: cx + 82.0 * scale, bottom: cy + 4.0 * scale }, wb);
+                let _ = fs.SetTextAlignment(DWRITE_TEXT_ALIGNMENT_LEADING);
+                txt(rt, &d_sub, fs, D2D_RECT_F { left: cx - 28.0 * scale, top: cy + 3.0 * scale, right: cx + 88.0 * scale, bottom: cy + 24.0 * scale }, dim_b);
+            }
+            true
+        }
+
         // ── TERMINAL: Unix Console Window with ● ● ● header & blinking block cursor! ──
         WidgetTheme::Terminal => {
             let bw = 304.0 * scale;
@@ -371,10 +440,18 @@ pub unsafe fn draw_bespoke_calendar(
             if let Some(ref bg) = br(rt, 0.98, 0.96, 0.92, 0.98 * alpha) {
                 rt.FillRectangle(&D2D_RECT_F { left: x, top: y, right: x + cw, bottom: y + ch }, bg);
             }
-            // Top masking tape strips!
-            if let Some(ref tape) = br(rt, 0.94, 0.84, 0.56, 0.82 * alpha) {
-                rt.FillRectangle(&D2D_RECT_F { left: x + 16.0 * scale, top: y - 7.0 * scale, right: x + 64.0 * scale, bottom: y + 7.0 * scale }, tape);
-                rt.FillRectangle(&D2D_RECT_F { left: x + cw - 64.0 * scale, top: y - 7.0 * scale, right: x + cw - 16.0 * scale, bottom: y + 7.0 * scale }, tape);
+            // Top masking tape strips (angled look via stacked bevel strips)!
+            if let Some(ref tape) = br(rt, 0.94, 0.84, 0.56, 0.86 * alpha) {
+                rt.FillRectangle(&D2D_RECT_F { left: x + 12.0 * scale, top: y - 7.0 * scale, right: x + 56.0 * scale, bottom: y + 8.0 * scale }, tape);
+                rt.FillRectangle(&D2D_RECT_F { left: x + cw - 56.0 * scale, top: y - 7.0 * scale, right: x + cw - 12.0 * scale, bottom: y + 8.0 * scale }, tape);
+            }
+            // Subtle center fold crease line shading
+            if let Some(ref fold) = br(rt, 0.0, 0.0, 0.0, 0.06 * alpha) {
+                rt.FillRectangle(&D2D_RECT_F { left: x + cw * 0.5 - 1.5 * scale, top: y + 36.0 * scale, right: x + cw * 0.5 + 1.5 * scale, bottom: y + ch }, fold);
+            }
+            // Header color strip for days of week
+            if let Some(ref hdr_bar) = br(rt, 0.14, 0.34, 0.70, 0.92 * alpha) {
+                rt.FillRectangle(&D2D_RECT_F { left: x + 12.0 * scale, top: y + 36.0 * scale, right: x + cw - 12.0 * scale, bottom: y + 54.0 * scale }, hdr_bar);
             }
             if let (Some(ref ink), Some(ref dim), Some(ref red), Some(ref grid_b), Some(ref fs)) = (
                 br(rt, 0.12, 0.13, 0.16, 0.95 * alpha),
@@ -394,8 +471,10 @@ pub unsafe fn draw_bespoke_calendar(
                 let gy = y + 36.0 * scale;
                 let _ = fs.SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER);
                 let _ = fs.SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
-                for (i, d) in hdrs.iter().enumerate() {
-                    txt(rt, d, fs, D2D_RECT_F { left: gx + i as f32 * cell_w, top: gy, right: gx + (i + 1) as f32 * cell_w, bottom: gy + 20.0 * scale }, dim);
+                if let Some(ref hdr_fg) = br(rt, 1.0, 1.0, 1.0, 0.96 * alpha) {
+                    for (i, d) in hdrs.iter().enumerate() {
+                        txt(rt, d, fs, D2D_RECT_F { left: gx + i as f32 * cell_w, top: gy, right: gx + (i + 1) as f32 * cell_w, bottom: gy + 18.0 * scale }, hdr_fg);
+                    }
                 }
                 for day in 1..=dim_days {
                     let idx = start_dow + (day - 1);
@@ -459,6 +538,19 @@ pub unsafe fn draw_bespoke_calendar(
                     rt.DrawRectangle(&sr, slot_b, 1.2 * scale, None);
                     if day == st.wDay as i32 {
                         rt.FillRectangle(&sr, gold);
+                        // 4 crisp RPG corner selector brackets around today!
+                        if let Some(ref wh) = br(rt, 1.0, 1.0, 1.0, alpha) {
+                            let bk = 5.0 * scale;
+                            let bw2 = 1.8 * scale;
+                            rt.DrawLine(D2D_POINT_2F { x: sr.left - 1.0, y: sr.top - 1.0 }, D2D_POINT_2F { x: sr.left + bk, y: sr.top - 1.0 }, wh, bw2, None);
+                            rt.DrawLine(D2D_POINT_2F { x: sr.left - 1.0, y: sr.top - 1.0 }, D2D_POINT_2F { x: sr.left - 1.0, y: sr.top + bk }, wh, bw2, None);
+                            rt.DrawLine(D2D_POINT_2F { x: sr.right + 1.0, y: sr.top - 1.0 }, D2D_POINT_2F { x: sr.right - bk, y: sr.top - 1.0 }, wh, bw2, None);
+                            rt.DrawLine(D2D_POINT_2F { x: sr.right + 1.0, y: sr.top - 1.0 }, D2D_POINT_2F { x: sr.right + 1.0, y: sr.top + bk }, wh, bw2, None);
+                            rt.DrawLine(D2D_POINT_2F { x: sr.left - 1.0, y: sr.bottom + 1.0 }, D2D_POINT_2F { x: sr.left + bk, y: sr.bottom + 1.0 }, wh, bw2, None);
+                            rt.DrawLine(D2D_POINT_2F { x: sr.left - 1.0, y: sr.bottom + 1.0 }, D2D_POINT_2F { x: sr.left - 1.0, y: sr.bottom - bk }, wh, bw2, None);
+                            rt.DrawLine(D2D_POINT_2F { x: sr.right + 1.0, y: sr.bottom + 1.0 }, D2D_POINT_2F { x: sr.right - bk, y: sr.bottom + 1.0 }, wh, bw2, None);
+                            rt.DrawLine(D2D_POINT_2F { x: sr.right + 1.0, y: sr.bottom + 1.0 }, D2D_POINT_2F { x: sr.right + 1.0, y: sr.bottom - bk }, wh, bw2, None);
+                        }
                         if let Some(ref dark) = br(rt, 0.12, 0.10, 0.06, alpha) {
                             txt(rt, &day.to_string(), fs, sr, dark);
                         }
@@ -681,10 +773,21 @@ pub unsafe fn draw_bespoke_weather(
             if let Some(ref orb) = br(rt, 1.0, if night { 0.95 } else { 0.84 }, if night { 0.82 } else { 0.36 }, alpha) {
                 rt.FillEllipse(&D2D1_ELLIPSE { point: D2D_POINT_2F { x: px + pw * 0.28, y: py + ph * 0.34 }, radiusX: 18.0 * scale, radiusY: 18.0 * scale }, orb);
             }
-            // Horizon snow hills
+            // Horizon snow hills + illustrated winter branching tree
             if let Some(ref hill) = br(rt, if night { 0.22 } else { 0.92 }, if night { 0.26 } else { 0.94 }, if night { 0.38 } else { 0.96 }, alpha) {
                 rt.FillEllipse(&D2D1_ELLIPSE { point: D2D_POINT_2F { x: px + pw * 0.24, y: py + ph + 10.0 * scale }, radiusX: pw * 0.56, radiusY: ph * 0.38 }, hill);
                 rt.FillEllipse(&D2D1_ELLIPSE { point: D2D_POINT_2F { x: px + pw * 0.78, y: py + ph + 14.0 * scale }, radiusX: pw * 0.52, radiusY: ph * 0.34 }, hill);
+            }
+            if let Some(ref bark) = br(rt, 0.38, 0.27, 0.20, 0.94 * alpha) {
+                let tx = px + pw * 0.26;
+                let base_y = py + ph - 6.0 * scale;
+                rt.DrawLine(D2D_POINT_2F { x: tx, y: base_y }, D2D_POINT_2F { x: tx + 1.5 * scale, y: base_y - 52.0 * scale }, bark, 5.2 * scale, None);
+                rt.DrawLine(D2D_POINT_2F { x: tx, y: base_y - 26.0 * scale }, D2D_POINT_2F { x: tx - 14.0 * scale, y: base_y - 44.0 * scale }, bark, 2.8 * scale, None);
+                rt.DrawLine(D2D_POINT_2F { x: tx + 1.0 * scale, y: base_y - 34.0 * scale }, D2D_POINT_2F { x: tx + 16.0 * scale, y: base_y - 50.0 * scale }, bark, 2.8 * scale, None);
+                if let Some(ref snow) = br(rt, 1.0, 1.0, 1.0, 0.92 * alpha) {
+                    rt.FillEllipse(&D2D1_ELLIPSE { point: D2D_POINT_2F { x: tx - 14.0 * scale, y: base_y - 46.0 * scale }, radiusX: 6.0 * scale, radiusY: 3.0 * scale }, snow);
+                    rt.FillEllipse(&D2D1_ELLIPSE { point: D2D_POINT_2F { x: tx + 16.0 * scale, y: base_y - 52.0 * scale }, radiusX: 7.0 * scale, radiusY: 3.5 * scale }, snow);
+                }
             }
             if let (Some(ref fd), Some(ref fs), Some(ref ink), Some(ref dim)) =
                 (&fonts.date, &fonts.stats, br(rt, 0.12, 0.14, 0.18, alpha), br(rt, 0.38, 0.40, 0.44, alpha))
@@ -827,6 +930,49 @@ pub unsafe fn draw_bespoke_now_playing(
                 let _ = fs.SetTextAlignment(DWRITE_TEXT_ALIGNMENT_LEADING);
                 txt(rt, &title, fs, D2D_RECT_F { left: x + 14.0 * scale, top: y + 88.0 * scale, right: x + bw - 14.0 * scale, bottom: y + 106.0 * scale }, wb);
                 txt(rt, &artist, fs, D2D_RECT_F { left: x + 14.0 * scale, top: y + 104.0 * scale, right: x + bw - 14.0 * scale, bottom: y + bh - 4.0 * scale }, dim);
+            }
+            true
+        }
+
+        // ── FROST / OBSIDIAN / AURA / RUSTFORGE: Glossy Turntable Vinyl Record Card! ──
+        WidgetTheme::Frost | WidgetTheme::Obsidian | WidgetTheme::Aura | WidgetTheme::Vapor | WidgetTheme::RustForge => {
+            let bw = 208.0 * scale;
+            let bh = 208.0 * scale;
+            hit_boxes.push(WidgetHitBox { key: "now_playing", label: "Vinyl Player", x, y, w: bw, h: bh });
+            if let Some(ref sh) = br(rt, 0.0, 0.0, 0.0, 0.42 * alpha) {
+                rt.FillRoundedRectangle(&D2D1_ROUNDED_RECT { rect: D2D_RECT_F { left: x + 6.0 * scale, top: y + 10.0 * scale, right: x + bw + 6.0 * scale, bottom: y + bh + 10.0 * scale }, radiusX: 22.0 * scale, radiusY: 22.0 * scale }, sh);
+            }
+            if let Some(ref housing) = br(rt, 0.06, 0.09, 0.16, 0.94 * alpha) {
+                rt.FillRoundedRectangle(&D2D1_ROUNDED_RECT { rect: D2D_RECT_F { left: x, top: y, right: x + bw, bottom: y + bh }, radiusX: 20.0 * scale, radiusY: 20.0 * scale }, housing);
+            }
+            if let Some(ref rim) = br(rt, 1.0, 1.0, 1.0, 0.16 * alpha) {
+                rt.DrawRoundedRectangle(&D2D1_ROUNDED_RECT { rect: D2D_RECT_F { left: x, top: y, right: x + bw, bottom: y + bh }, radiusX: 20.0 * scale, radiusY: 20.0 * scale }, rim, 1.2 * scale, None);
+            }
+            let cx = x + bw * 0.5;
+            let cy = y + bh * 0.46;
+            let vr = bw * 0.36;
+            if let Some(ref disc) = br(rt, 0.02, 0.02, 0.03, alpha) {
+                rt.FillEllipse(&D2D1_ELLIPSE { point: D2D_POINT_2F { x: cx, y: cy }, radiusX: vr, radiusY: vr }, disc);
+            }
+            if let Some(ref gr) = br(rt, 1.0, 1.0, 1.0, 0.09 * alpha) {
+                for g_i in 1..=6 {
+                    let rg = vr * (0.42 + g_i as f32 * 0.09);
+                    rt.DrawEllipse(&D2D1_ELLIPSE { point: D2D_POINT_2F { x: cx, y: cy }, radiusX: rg, radiusY: rg }, gr, 1.0 * scale, None);
+                }
+            }
+            let spin = if np.playing { (st.wSecond as f32 + st.wMilliseconds as f32 / 1000.0) * 1.9 } else { 0.4 };
+            if let Some(ref glint) = br(rt, 1.0, 1.0, 1.0, 0.18 * alpha) {
+                rt.DrawLine(D2D_POINT_2F { x: cx + spin.cos() * vr * 0.36, y: cy + spin.sin() * vr * 0.36 }, D2D_POINT_2F { x: cx + spin.cos() * vr * 0.94, y: cy + spin.sin() * vr * 0.94 }, glint, 2.2 * scale, None);
+            }
+            if let Some(ref lbl) = br(rt, 0.78, 0.54, 0.34, alpha) {
+                rt.FillEllipse(&D2D1_ELLIPSE { point: D2D_POINT_2F { x: cx, y: cy }, radiusX: vr * 0.31, radiusY: vr * 0.31 }, lbl);
+            }
+            if let Some(ref hole) = br(rt, 0.05, 0.06, 0.09, alpha) {
+                rt.FillEllipse(&D2D1_ELLIPSE { point: D2D_POINT_2F { x: cx, y: cy }, radiusX: vr * 0.06, radiusY: vr * 0.06 }, hole);
+            }
+            if let (Some(ref fs), Some(ref wb)) = (&fonts.stats, br(rt, 0.96, 0.96, 0.98, 0.92 * alpha)) {
+                let _ = fs.SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER);
+                txt(rt, &title, fs, D2D_RECT_F { left: x + 12.0 * scale, top: y + bh - 34.0 * scale, right: x + bw - 12.0 * scale, bottom: y + bh - 10.0 * scale }, wb);
             }
             true
         }
