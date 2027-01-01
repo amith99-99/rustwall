@@ -71,7 +71,7 @@
   .app.no-inspector {
     grid-template-columns: 222px 1fr;
   }
-  .app.no-inspector .inspector {
+  .app.no-inspector .inspector { gap: 10px !important; padding: 14px 16px !important;
     display: none;
   }
 
@@ -136,7 +136,7 @@
     padding: 12px 10px 5px;
   }
 
-  .nav-item {
+  .nav-item { outline: none; transition: background 0.08s ease, color 0.08s ease, border-color 0.08s ease;
     display: flex;
     align-items: center;
     gap: 10px;
@@ -150,7 +150,7 @@
     font-size: 13px;
     font-weight: 500;
     cursor: pointer;
-    transition: all 0.18s var(--ease);
+    transition: background 0.06s ease, color 0.06s ease;
     text-align: left;
   }
   .nav-item svg {
@@ -190,7 +190,7 @@
     padding-top: 12px;
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 11px;
   }
   .engine-pill {
     background: rgba(255, 255, 255, 0.04);
@@ -266,7 +266,7 @@
     flex-shrink: 0;
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 11px;
     padding: 0 16px;
     background: rgba(11, 12, 17, 0.56);
     backdrop-filter: blur(28px) saturate(160%);
@@ -301,7 +301,7 @@
     font-family: var(--font);
     font-size: 12.5px;
     outline: none;
-    transition: all 0.18s var(--ease);
+    transition: background 0.06s ease, color 0.06s ease;
   }
   .search-input::placeholder { color: var(--text-3); }
   .search-input:focus {
@@ -331,7 +331,7 @@
     font-size: 11.5px;
     font-weight: 500;
     cursor: pointer;
-    transition: all 0.18s var(--ease);
+    transition: background 0.06s ease, color 0.06s ease;
     white-space: nowrap;
   }
   .seg button:hover { color: var(--text); }
@@ -359,7 +359,7 @@
     cursor: pointer;
     white-space: nowrap;
     box-shadow: 0 4px 16px rgba(241, 100, 42, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.28);
-    transition: all 0.18s var(--ease);
+    transition: background 0.06s ease, color 0.06s ease;
   }
   .btn-primary:hover {
     filter: brightness(1.08);
@@ -372,7 +372,7 @@
     margin-left: auto;
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 11px;
   }
 
   .icon-pill {
@@ -470,7 +470,7 @@
   .hero-actions {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 11px;
   }
   .glass-btn {
     display: inline-flex;
@@ -528,7 +528,7 @@
     flex-direction: column;
     gap: 14px;
   }
-  .wd-insp-title { font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .wd-insp-title { font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: space-between; gap: 11px; }
   .wd-insp-sub { font-size: 11px; color: var(--text-3); margin-top: 2px; line-height: 1.35; }
   .wd-sec-lbl { font-size: 11px; font-weight: 600; color: var(--text-2); margin-bottom: 6px; }
   .wd-swatches { display: flex; flex-wrap: wrap; gap: 7px; }
@@ -751,7 +751,7 @@
     padding: 11px 15px;
     border-bottom: 1px solid rgba(255, 255, 255, 0.06);
   }
-  .wset-name { font-size: 14.5px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .wset-name { font-size: 14.5px; font-weight: 700; display: flex; align-items: center; gap: 11px; }
   .wset-desc { font-size: 11.5px; color: var(--text-3); margin-top: 1px; }
   .wset-active-pill {
     font-size: 9.5px;
@@ -842,8 +842,8 @@
   /* ── DENSE DISCOVER GALLERY + INFINITE SCROLL ── */
   .disc-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
-    gap: 8px;
+    grid-template-columns: repeat(auto-fill, minmax(236px, 1fr));
+    gap: 11px;
   }
   .disc-tile {
     position: relative;
@@ -926,6 +926,14 @@
     outline: none;
     cursor: pointer;
   }
+    select.apple-select, select.disc-select, select.wd-theme-pill {
+    appearance: none;
+    -webkit-appearance: none;
+    padding-right: 26px !important;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239aa0ad' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 8px center;
+  }
   .disc-select option { background: #141720; color: #fff; }
   .disc-check {
     display: inline-flex;
@@ -952,7 +960,7 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 8px;
+    gap: 11px;
     padding: 20px 0 14px;
     color: var(--text-3);
     font-size: 12px;
@@ -1006,7 +1014,7 @@
   .card:hover .card-thumb canvas, .card:hover .card-thumb img {
     transform: scale(1.06);
   }
-  .card-pill {
+  .card-pill { background: rgba(8,10,16,0.82) !important; backdrop-filter: blur(8px);
     position: absolute;
     left: 7px;
     bottom: 7px;
@@ -1065,7 +1073,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .card-sub {
+  .card-sub { color: #969da8 !important;
     font-size: 11px;
     color: var(--text-3);
     white-space: nowrap;
@@ -1075,7 +1083,7 @@
   }
 
   /* ── RIGHT LIVE INSPECTOR PANEL ── */
-  .inspector {
+  .inspector { gap: 10px !important; padding: 14px 16px !important;
     background: rgba(13, 14, 20, 0.78);
     backdrop-filter: blur(36px) saturate(180%);
     border-left: 1px solid var(--hairline);
@@ -1126,7 +1134,7 @@
     margin-top: 2px;
   }
 
-  .insp-group {
+  .insp-group { padding: 9px 11px !important; gap: 6px !important;
     background: rgba(255, 255, 255, 0.036);
     border: 1px solid var(--hairline);
     border-radius: 13px;
@@ -1174,7 +1182,7 @@
     font-weight: 600;
     font-variant-numeric: tabular-nums;
   }
-  input[type="range"] {
+  input[type="range"] { padding: 0 2px; box-sizing: border-box;
     -webkit-appearance: none;
     width: 100%;
     height: 4px;
@@ -1305,10 +1313,10 @@
     border: 1px solid var(--hairline-strong);
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 11px;
   }
   .mon-screen {
-    height: 76px;
+    
     border-radius: 9px;
     background: linear-gradient(135deg, rgba(241, 100, 42, 0.25), rgba(64, 156, 255, 0.16));
     border: 1px solid rgba(255, 255, 255, 0.18);
@@ -1320,7 +1328,7 @@
     color: rgba(255, 255, 255, 0.9);
   }
   select.apple-select {
-    background: rgba(255, 255, 255, 0.08);
+    background-color: rgba(255, 255, 255, 0.08);
     border: 1px solid var(--hairline-strong);
     color: #fff;
     padding: 6px 10px;
@@ -1330,6 +1338,7 @@
     outline: none;
     cursor: pointer;
   }
+  select.apple-select, select.disc-select, select.wd-theme-pill { appearance:none; -webkit-appearance:none; padding-right:26px !important; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a6adb8' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") !important; background-repeat:no-repeat !important; background-position:right 8px center !important; }
   select.apple-select option {
     background: #171a23;
     color: #fff;
@@ -1527,12 +1536,12 @@
       <img id="brandLogo" alt="RustWall" />
       <div>
         <div class="brand-title">RustWall</div>
-        <div class="brand-sub" id="brandVer">Studio v2.8.0</div>
+        <div class="brand-sub" id="brandVer">Studio v2.9.0</div>
       </div>
     </div>
 
     <div class="nav-section">Explore</div>
-    <button class="nav-item active" data-tab="all">
+    <button class="nav-item" data-tab="all">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
       All Wallpapers
       <span class="nav-badge" id="countAll">0</span>
@@ -1600,6 +1609,7 @@
         <input class="search-input" id="searchInput" placeholder="Search wallpapers…" />
       </div>
 
+      <div id="tbCrumb" style="display:none;align-items:center;gap:8px;font-size:12.5px;font-weight:600;color:var(--text-2)"><span style="color:var(--text-3);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase" id="tbCrumbSec"></span><span style="color:var(--text-3)">/</span><span style="color:#fff" id="tbCrumbName"></span></div>
       <div class="seg" id="filterSeg">
         <button data-filter="all" class="active">All</button>
         <button data-filter="shader">Shaders</button>
@@ -1620,7 +1630,7 @@
         <button class="icon-pill" id="nextQuickBtn" title="Next Wallpaper">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
         </button>
-        <button class="icon-pill" id="webUrlBtn" title="Add Web / HTML URL Wallpaper">
+        <button class="icon-pill" id="webUrlBtn" title="Add Web / HTML URL">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
         </button>
         <button class="btn-primary" id="addMediaBtn" style="padding:0 13px">
@@ -1684,14 +1694,14 @@ let SAVE_TIMER = null;
 let ACTIVE_CANVASES = []; // [{canvas, preset, hi}]
 
 const SHADER_META = {
-  'shader:aurora': { key: 'aurora', desc: 'Flowing emerald & violet northern lights over an arctic sky', color: '#38e0b2' },
-  'shader:synthwave': { key: 'synthwave', desc: 'Retro neon sunset horizon with a moving perspective grid', color: '#ff48a5' },
-  'shader:nebula': { key: 'nebula', desc: 'Deep space nebula clouds with 3-layer parallax stars', color: '#7c72ff' },
-  'shader:silk': { key: 'silk', desc: 'Smooth iridescent plasma waves with satin sheen', color: '#4eb2ff' },
-  'shader:matrix': { key: 'matrix', desc: 'Classic cascading digital phosphor rain streams', color: '#2ce86c' },
-  'shader:fireflies': { key: 'fireflies', desc: 'Calm golden bokeh fireflies drifting through the night', color: '#ffc64c' },
-  'shader:rustforge': { key: 'rustforge', desc: 'Signature glowing Rust gear embers & furnace aura', color: '#f1642a' },
-  'shader:audiospectrum': { key: 'audiospectrum', desc: 'Real-time music-reactive wave & harmonic core', color: '#ff743e' },
+  'shader:aurora': { key: 'aurora', desc: 'Emerald & violet northern lights', color: '#38e0b2' },
+  'shader:synthwave': { key: 'synthwave', desc: 'Neon sunset & perspective grid', color: '#ff48a5' },
+  'shader:nebula': { key: 'nebula', desc: 'Parallax starfield & nebula', color: '#7c72ff' },
+  'shader:silk': { key: 'silk', desc: 'Iridescent flowing plasma silk', color: '#4eb2ff' },
+  'shader:matrix': { key: 'matrix', desc: 'Cascading phosphor digital rain', color: '#2ce86c' },
+  'shader:fireflies': { key: 'fireflies', desc: 'Golden bokeh drifting fireflies', color: '#ffc64c' },
+  'shader:rustforge': { key: 'rustforge', desc: 'Glowing Rust gear & embers', color: '#f1642a' },
+  'shader:audiospectrum': { key: 'audiospectrum', desc: 'Music-reactive harmonic core', color: '#ff743e' },
 };
 
 function kindTag(item) {
@@ -1710,6 +1720,19 @@ function itemDesc(item) {
   return 'High-resolution image with optional Ken Burns pan & zoom';
 }
 
+
+function mediaPlaceholderHtml(k, big = false) {
+  const sz = big ? 30 : 22;
+  const fz = big ? '11.5px' : '10.5px';
+  const cfg = {
+    video: { bg: 'radial-gradient(circle at 50% 35%,rgba(241,100,42,0.32),#11141d 76%)', ic: `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="#f1642a"><polygon points="6 4 20 12 6 20 6 4"/></svg>`, lbl: 'VIDEO' },
+    image: { bg: 'radial-gradient(circle at 50% 35%,rgba(56,189,248,0.28),#0f1622 76%)', ic: `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-8 8"/></svg>`, lbl: 'IMAGE' },
+    gif:   { bg: 'radial-gradient(circle at 50% 35%,rgba(192,132,252,0.28),#151020 76%)', ic: `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="#c084fc" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>`, lbl: 'GIF LOOP' },
+    web:   { bg: 'radial-gradient(circle at 50% 35%,rgba(45,212,191,0.28),#0d191b 76%)', ic: `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="#2dd4bf" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>`, lbl: 'WEB / HTML' },
+    app:   { bg: 'radial-gradient(circle at 50% 35%,rgba(74,222,128,0.26),#0f1914 76%)', ic: `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="1.8" stroke-linejoin="round"><polygon points="12 2 21 7 21 17 12 22 3 17 3 7 12 2"/><path d="M12 22V12M21 7l-9 5-9-5"/></svg>`, lbl: 'APP / EXE' },
+  }[k] || { bg: 'linear-gradient(135deg,#181c26,#0e1017)', ic: '', lbl: String(k || 'MEDIA').toUpperCase() };
+  return `<div style="width:100%;height:100%;display:flex;flex-direction:column;gap:7px;align-items:center;justify-content:center;background:${cfg.bg};color:rgba(255,255,255,0.9)">${cfg.ic}${big ? `<span style="font-size:${fz};font-weight:700;letter-spacing:.08em;opacity:.85">${cfg.lbl}</span>` : ``}</div>`;
+}
 function itemFilterStyle() {
   const v = STATE.cfg.visual;
   return `brightness(${v.brightness}) contrast(${v.contrast}) saturate(${v.saturation}) hue-rotate(${Math.round(v.hue_shift * 360)}deg)`;
@@ -1799,14 +1822,15 @@ function discCanPaginate(src) {
 
 function discTileHtml(it, idx) {
   const isVid = it.ext === 'mp4' || it.ext === 'webm' || it.ext === 'mov';
-  const lbl = it.resolution ? `${it.title} (${it.resolution})` : it.title;
+  const tSrc = it.thumb_url || it.thumb || '';
   return `
-    <article class="disc-tile" data-didx="${idx}" title="${escapeAttr(it.source + ' · Click to download & apply')}">
-      <img src="${escapeAttr(it.thumb_url)}" loading="lazy" alt="${escapeAttr(it.title)}"/>
+    <article class="disc-tile" data-didx="${idx}" title="${escapeAttr((it.source || 'Catalog') + ' · Click to download & apply')}">
+      <img src="${escapeAttr(tSrc)}" loading="lazy" alt="${escapeAttr(it.title || 'Wallpaper')}" onerror="this.style.opacity='0.2'"/>
       ${isVid ? `<span class="disc-badge-mp4">LIVE MP4</span>` : ''}
       ${it.resolution ? `<span class="disc-badge-res">${escapeHtml(it.resolution)}</span>` : ''}
       <div class="disc-tile-scrim">
-        <div class="disc-tile-title">${escapeHtml(lbl)}</div>
+        <div class="disc-tile-title">${escapeHtml(it.title || 'Untitled')}</div>
+        <div style="font-size:10px;color:rgba(255,255,255,0.72);margin-top:2px">${escapeHtml(it.source || '')}${it.resolution ? ' · ' + escapeHtml(it.resolution) : ''}</div>
       </div>
     </article>
   `;
@@ -2206,7 +2230,23 @@ function updateChrome() {
 }
 
 // ─── Rendering Views ────────────────────────────────────────
-function render() { const _gs = document.getElementById('searchInput'); const _gs2 = document.querySelector('.search-wrap') || (_gs && _gs.parentElement); if (_gs2) _gs2.style.display = (CURRENT_TAB === 'widgets') ? 'none' : ''; if (_gs) _gs.style.display = (CURRENT_TAB === 'widgets') ? 'none' : '';
+function render() { const _mq = document.getElementById('muteQuickBtn'); if (_mq && STATE && STATE.cfg && STATE.cfg.visual) { const m = !!STATE.cfg.visual.video_muted; _mq.style.color = m ? '#f1642a' : 'rgba(255,255,255,.78)'; _mq.style.borderColor = m ? 'rgba(241,100,42,.55)' : 'rgba(255,255,255,.1)'; _mq.title = m ? 'Video Audio Muted (click to unmute)' : 'Video Audio On (click to mute)'; } const _isLib = ['all','shaders','local'].includes(CURRENT_TAB); const _gs = document.getElementById('searchInput'); const _gs2 = document.getElementById('searchBox'); if (_gs2) _gs2.style.display = _isLib ? '' : 'none'; if (_gs) _gs.style.display = _isLib ? '' : 'none'; const _fs = document.getElementById('filterSeg'); if (_fs) _fs.style.display = (CURRENT_TAB === 'all') ? '' : 'none'; const _crumbMap = { shaders: ['Explore', 'Live GPU Shaders'], local: ['Explore', 'Local Media, Web & Apps'],
+    discover: ['Explore', 'Discover Online'],
+    widgets: ['Customize', 'Desktop Widgets Studio'],
+    displays: ['Customize', 'Displays & Layout'],
+    playlists: ['Customize', 'Playlists & OLED Care'],
+    power: ['System', 'Smart Power & Startup'],
+    about: ['System', 'Updates & About'],
+  };
+  const _tc = document.getElementById('tbCrumb');
+  if (_tc) {
+    if (_crumbMap[CURRENT_TAB]) {
+      _tc.style.display = 'inline-flex';
+      document.getElementById('tbCrumbSec').textContent = _crumbMap[CURRENT_TAB][0];
+      document.getElementById('tbCrumbName').textContent = _crumbMap[CURRENT_TAB][1];
+    } else { _tc.style.display = 'none'; }
+  }
+  const _ab = document.getElementById('addBtn'); if (_ab) { _ab.className = (CURRENT_TAB === 'widgets') ? 'glass-btn' : 'btn-primary'; }
   ACTIVE_CANVASES = [];
   const content = document.getElementById('contentArea');
   if (['all', 'shaders', 'local'].includes(CURRENT_TAB)) {
@@ -2254,11 +2294,8 @@ function renderGallery(root) {
           <div class="hero-title">${escapeHtml(activeItem.name)}</div>
           <div class="hero-desc">${escapeHtml(itemDesc(activeItem))}</div>
           <div class="hero-actions">
-            <button class="glass-btn" onclick="togglePause()">
-              ${STATE.cfg.paused ? 'Resume' : 'Pause'}
-            </button>
-            <button class="glass-btn" onclick="nextWallpaper()">Next Wallpaper</button>
             <button class="glass-btn" onclick="goTab('widgets')">Customize Widgets</button>
+            <button class="glass-btn" onclick="goTab('displays')">Configure Displays</button>
           </div>
         </div>
       </section>
@@ -2266,7 +2303,7 @@ function renderGallery(root) {
   }
 
   const heading = CURRENT_TAB === 'shaders' ? 'Live GPU Shaders'
-    : CURRENT_TAB === 'local' ? 'Local Videos, Images & GIFs'
+    : CURRENT_TAB === 'local' ? 'Local Media, Web & Apps'
     : 'Wallpaper Library';
   html += `
     <div class="section-head">
@@ -2275,11 +2312,16 @@ function renderGallery(root) {
     </div>
   `;
 
+  if (CURRENT_TAB === 'local' && items.length > 0 && !items.some(x => x.id === SELECTED_ID)) { SELECTED_ID = items[0].id; renderInspector(); }
   if (items.length === 0) {
     html += `
-      <div class="empty">
-        <h3>No wallpapers here yet</h3>
-        <p>Click <b>+ Add Media</b> or drag &amp; drop MP4, MKV, MOV, GIF, PNG or JPG files right into Studio.</p>
+      <div class="empty" style="display:flex;flex-direction:column;align-items:center;gap:12px">
+        <h3>${CURRENT_TAB === 'shaders' ? 'No GPU shaders loaded' : 'No wallpapers here yet'}</h3>
+        <p style="max-width:380px">${CURRENT_TAB === 'shaders' ? 'Built-in D3D11 shaders appear automatically when connected to the live engine.' : 'Drop MP4, MKV, MOV, GIF, PNG or JPG files anywhere, or explore free 4K/8K catalogs online.'}</p>
+        <div style="display:flex;gap:8px;margin-top:4px">
+          <button class="btn-primary" onclick="document.getElementById('addBtn')?.click()">+ Add Media</button>
+          <button class="glass-btn" onclick="goTab('discover')">Browse Discover Online</button>
+        </div>
       </div>
     `;
   } else {
@@ -2298,20 +2340,20 @@ function renderGallery(root) {
               ? `<canvas class="shader-thumb" data-key="${meta.key}" width="260" height="162"></canvas>`
               : (thumb
                   ? `<img data-thumb="${escapeAttr(item.id)}" src="${thumb}" alt="" />`
-                  : `<div style="width:100%;height:100%;display:flex;flex-direction:column;gap:6px;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 35%,rgba(241,100,42,0.28),#11141d 76%);color:rgba(255,255,255,0.85);font-size:10.5px;font-weight:700;letter-spacing:0.08em"><svg width="22" height="22" viewBox="0 0 24 24" fill="rgba(241,100,42,0.92)"><polygon points="6 4 20 12 6 20 6 4"/></svg>${label}</div>`
+                  : `${mediaPlaceholderHtml(k, false)}`
                 )}
             <span class="card-pill">${label}</span>
-            ${isAct ? `<span class="card-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>` : ''}
+            ${(() => { const pm = STATE.cfg.per_monitor || {}; const mons = (STATE.monitors || []); const tags = []; mons.forEach((m,i) => { const mn = m.name || ("DISPLAY"+(i+1)); if ((pm[mn] || STATE.cfg.active_wallpaper) === item.id) tags.push("D"+(i+1)); }); if (tags.length === 0 && isAct) tags.push("D1"); return tags.length ? `<span style="position:absolute;top:8px;right:8px;display:flex;gap:3px">${tags.map(tg=>`<span style="background:rgba(241,100,42,.95);color:#fff;font-size:9px;font-weight:800;padding:2px 6px;border-radius:99px;box-shadow:0 2px 8px rgba(0,0,0,.45)">${tg}</span>`).join("")}</span>` : ""; })()}
             ${k !== 'shader' ? `<button class="card-remove" data-rm="${escapeAttr(item.id)}" title="Remove">×</button>` : ''}
           </div>
           <div class="card-info">
             <div class="card-name">${escapeHtml(item.name)}</div>
-            <div class="card-sub">${escapeHtml(meta ? meta.desc : 'Local media')}</div>
+            <div class="card-sub">${escapeHtml(meta ? meta.desc : (k === 'video' ? 'MP4 / MKV · Hardware decode' : k === 'image' ? 'High-res · Ken Burns ready' : k === 'gif' ? 'Animated looping GIF' : k === 'web' ? 'Interactive HTML / WebGL' : 'Embedded Windows .exe'))}</div>
           </div>
         </article>
       `;
     }
-    html += `</div>`;
+    html += `${CURRENT_TAB === 'local' ? `<article class="card" style="border:1.5px dashed rgba(255,255,255,.18);background:rgba(255,255,255,.02);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:178px;cursor:pointer" onclick="document.getElementById('addBtn')?.click()"><span style="width:36px;height:36px;border-radius:50%;background:rgba(241,100,42,.15);color:#f1642a;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:600">+</span><span style="font-size:12px;font-weight:600;color:#fff">Add Local Media</span><span style="font-size:10.5px;color:var(--text-3)">MP4 · GIF · PNG · HTML · EXE</span></article>` : ''}</div>`;
   }
 
   root.innerHTML = html;
@@ -2370,7 +2412,7 @@ function renderInspector() {
       ${meta
         ? `<canvas id="inspCanvas" width="320" height="200" style="filter:${itemFilterStyle()}"></canvas>`
         : (thumb ? `<img data-thumb="${escapeAttr(item.id)}" src="${thumb}" style="filter:${itemFilterStyle()}" />`
-                 : `<div style="width:100%;height:100%;display:flex;flex-direction:column;gap:8px;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 40%,rgba(241,100,42,0.28),#11131b 75%);color:#fff;font-weight:700;letter-spacing:0.08em;font-size:11.5px"><svg width="30" height="30" viewBox="0 0 24 24" fill="rgba(241,100,42,0.92)"><polygon points="6 4 20 12 6 20 6 4"/></svg>${k.toUpperCase()}</div>`)}
+                 : `${mediaPlaceholderHtml(k, false)}`)}
     </div>
 
     <div>
@@ -2379,8 +2421,8 @@ function renderInspector() {
     </div>
 
     <div style="display:flex;gap:8px">
-      <button class="btn-primary" style="flex:1;height:36px" id="inspApplyBtn">
-        ${isAct ? 'Active on Desktop ✓' : 'Apply to Desktop'}
+      <button class="${isAct ? 'glass-btn' : 'btn-primary'}" style="flex:1;height:34px;${isAct?'background:rgba(74,222,128,0.12);border-color:rgba(74,222,128,0.42);color:#86efac;font-weight:600':''}" id="inspApplyBtn">
+        ${isAct ? '● Active on Desktop' : 'Apply to Desktop'}
       </button>
       ${!isAct ? `<button class="glass-btn" style="height:36px;padding:0 13px;white-space:nowrap" id="inspTryBtn">Try 60s</button>` : ''}
     </div>
@@ -2390,7 +2432,6 @@ function renderInspector() {
         <span>Color Grading</span>
         <button class="link-btn" id="resetColorBtn">Reset</button>
       </div>
-      ${sliderHtml('speed', 'Animation Speed', v.speed, 0.1, 3.0, 0.05, x => x.toFixed(2) + '×')}
       ${sliderHtml('brightness', 'Brightness', v.brightness, 0.3, 1.7, 0.02, x => Math.round(x * 100) + '%')}
       ${sliderHtml('contrast', 'Contrast', v.contrast, 0.5, 1.6, 0.02, x => Math.round(x * 100) + '%')}
       ${sliderHtml('saturation', 'Saturation', v.saturation, 0.0, 2.0, 0.02, x => Math.round(x * 100) + '%')}
@@ -2410,7 +2451,7 @@ function renderInspector() {
         `).join('')}
       </div>
       ${toggleHtml('parallax', 'Mouse Parallax', '', v.parallax)}
-      ${toggleHtml('ken_burns', 'Ken Burns Zoom', '', v.ken_burns)}
+      ${(k === 'shader' || k === 'gif') ? sliderHtml('speed', 'Animation Speed', v.speed, 0.1, 3.0, 0.05, x => x.toFixed(2) + '×') : ''}${k === 'image' ? toggleHtml('ken_burns', 'Ken Burns Zoom', '', v.ken_burns) : ''}
     </div>
 
     ${k === 'video' ? `
@@ -2505,15 +2546,15 @@ function renderDiscover(root) {
         <div class="seg" style="flex-wrap:wrap">
           ${[
             ['wallhaven','Wallhaven'],
-            ['motionbgs','MotionBGs Live'],
-            ['wallsflow','Wallsflow Live'],
-            ['openverse','Openverse (800M+)'],
-            ['wikimedia','Wikimedia 8K'],
-            ['bing','Bing 4K'],
-            ['nasa','NASA Live'],
+            ['motionbgs','MotionBGs'],
+            ['wallsflow','Wallsflow'],
+            ['openverse','Openverse'],
+            ['wikimedia','Wikimedia'],
+            ['bing','Bing'],
+            ['nasa','NASA'],
             ['picsum','Picsum'],
-            ['pexels','Pexels API'],
-            ['unsplash','Unsplash API']
+            ['pexels','Pexels'],
+            ['unsplash','Unsplash']
           ].map(([k,l])=>
             `<button class="${DISCOVER_SOURCE===k?'active':''}" data-dsrc="${k}">${l}</button>`
           ).join('')}
@@ -2538,10 +2579,7 @@ function renderDiscover(root) {
               `<option value="${k}" ${DISCOVER_RES===k?'selected':''}>${l}</option>`
             ).join('')}
           </select>
-          <label class="disc-check" title="Hide anime category">
-            <input type="checkbox" id="discHideAnime" ${DISCOVER_HIDE_ANIME?'checked':''}/>
-            Hide Anime
-          </label>
+          <label style="display:inline-flex;align-items:center;gap:7px;font-size:11.5px;color:var(--text-2);cursor:pointer" title="Hide anime category"><span class="switch"><input type="checkbox" id="discHideAnime" ${DISCOVER_HIDE_ANIME?'checked':''}/><span class="track"></span></span>Hide Anime</label>
         ` : ''}
 
         ${DISCOVER_SOURCE==='wallsflow' ? `
@@ -2555,16 +2593,18 @@ function renderDiscover(root) {
 
       ${needsSearch ? `
         <div class="chip-row">
-          ${quickTags.map(t => `<button class="chip ${DISCOVER_QUERY.toLowerCase()===t?'active':''}" data-dtag="${t}">${t}</button>`).join('')}
+          ${quickTags.map(t => `<button class="chip ${DISCOVER_QUERY.toLowerCase()===t?'active':''}" data-dtag="${t}" style="${(DISCOVER_HIDE_ANIME && t==='anime')?'opacity:.35;pointer-events:none':''}">${t}</button>`).join('')}
         </div>
       ` : ''}
 
-      <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;border-top:1px solid rgba(255,255,255,0.06);padding-top:8px">
-        <span style="font-size:10.5px;color:var(--text-3);font-weight:600;margin-right:3px">MORE SITES:</span>
-        ${extSites.map(([lbl, url]) =>
-          `<button class="chip" data-exturl="${escapeAttr(url)}" style="font-size:11px;padding:3px 9px">${lbl} ↗</button>`
-        ).join('')}
-      </div>
+      <details style="border-top:1px solid rgba(255,255,255,0.06);padding-top:7px">
+        <summary style="cursor:pointer;font-size:10.5px;color:var(--text-3);font-weight:600;letter-spacing:.05em;list-style:none">MORE 8K WEBSITES (${extSites.length}) <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" style="vertical-align:-1px;margin-left:3px"><polyline points="6 9 12 15 18 9"/></svg></summary>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:7px">
+          ${extSites.map(([lbl, url]) =>
+            `<button class="chip" data-exturl="${escapeAttr(url)}" style="font-size:11px;padding:3px 9px">${lbl} ↗</button>`
+          ).join('')}
+        </div>
+      </details>
     </div>
 
     ${(DISCOVER_SOURCE === 'pexels' || DISCOVER_SOURCE === 'unsplash') ? `
@@ -2582,9 +2622,9 @@ function renderDiscover(root) {
           ${DISCOVER_ITEMS.map((it, idx) => discTileHtml(it, idx)).join('')}
         </div>
         <div class="disc-footer">
-          <div id="discLoadStatus">${DISCOVER_LOADING ? 'Loading more wallpapers…' : (DISCOVER_END ? 'End of current results' : 'Scroll down to auto-load more')}</div>
+          <div id="discLoadStatus" style="font-size:11.5px;color:var(--text-3)">${DISCOVER_LOADING ? 'Loading more…' : (DISCOVER_END ? 'End of results' : 'Showing curated HD, 4K & 8K results')}</div>
           ${canLoadMore && !DISCOVER_END && DISCOVER_ITEMS.length > 0 ? `
-            <button class="btn-primary" id="discMoreBtn" style="padding:0 24px;height:34px;font-size:12px">
+            <button class="glass-btn" id="discMoreBtn" style="padding:0 24px;height:34px;font-size:12px">
               ${DISCOVER_LOADING ? 'Loading more…' : 'Load More'}
             </button>
           ` : ''}
@@ -2845,7 +2885,7 @@ function renderWidgetArtCard(s, type, ov = null) {
     </div>`;
     if (type === 'stats') {
       const hatchBar = (lbl, pct) => `<div style="margin-bottom:6px"><div style="display:flex;justify-content:space-between;font-size:7.2px;font-weight:700;color:#eaf4ff;margin-bottom:2px"><span>${lbl}</span><span>${pct}%</span></div><div style="height:8px;border:1px solid rgba(185,222,255,.85);padding:1px"><div style="height:100%;width:${pct}%;background:repeating-linear-gradient(125deg,#eaf5ff 0px,#eaf5ff 2.5px,transparent 2.5px,transparent 5px)"></div></div></div>`;
-      return `<div class="wmini-free" style="${bpBox};width:150px;height:132px;padding:9px;border-radius:3px;font-family:'Bahnschrift',sans-serif;display:flex;flex-direction:column;justify-content:space-between">
+      return `<div class="wmini-free" style="${bpBox};width:200px;height:132px;padding:9px;border-radius:3px;font-family:'Bahnschrift',sans-serif;display:flex;flex-direction:column;justify-content:space-between">
         <div>${hatchBar('PROCESSOR',CPU)}${hatchBar('MEMORY',RAM)}${hatchBar('POWER',PWR)}</div>
         <div style="font-size:6.4px;color:#b8dbff;border-top:1px solid rgba(165,212,255,.35);padding-top:3px;display:flex;justify-content:space-between"><span>SHEET 03/06</span><span>NOMINAL</span></div>
       </div>`;
@@ -3158,11 +3198,11 @@ function renderWidgetArtCard(s, type, ov = null) {
   if (s.id === 'RustForge') {
     const rf = (w) => `width:${w}px;height:132px;background:linear-gradient(155deg,#2a1810 0%,#140b07 100%);border:1.5px solid #d4622a;border-radius:11px;padding:10px;color:#fff2e6;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 12px 26px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,190,140,.22);position:relative`;
     const rivets = `<span style="position:absolute;top:5px;left:5px;width:3px;height:3px;border-radius:50%;background:#c97344"></span><span style="position:absolute;top:5px;right:5px;width:3px;height:3px;border-radius:50%;background:#c97344"></span><span style="position:absolute;bottom:5px;left:5px;width:3px;height:3px;border-radius:50%;background:#c97344"></span><span style="position:absolute;bottom:5px;right:5px;width:3px;height:3px;border-radius:50%;background:#c97344"></span>`;
-    if (type === 'clock') return `<div class="wmini-free" style="${rf(142)}">${rivets}<div style="display:flex;justify-content:space-between;font-size:6.4px;font-weight:700;color:#f5a373;letter-spacing:.1em;padding:0 4px"><span>RUSTWALL</span><span>v2.8</span></div><div style="font-size:31px;font-weight:800;letter-spacing:-.04em;text-align:center;line-height:1">${hhmm}</div><div style="font-size:7px;color:#e0b899;text-align:center">${fullDay}, ${dayNum} ${monName} ${yr}</div></div>`;
+    if (type === 'clock') return `<div class="wmini-free" style="${rf(142)}">${rivets}<div style="display:flex;justify-content:space-between;font-size:6.4px;font-weight:700;color:#f5a373;letter-spacing:.1em;padding:0 4px"><span>RUSTWALL</span><span>v${(STATE.version||'2.9').split('.').slice(0,2).join('.')}</span></div><div style="font-size:31px;font-weight:800;letter-spacing:-.04em;text-align:center;line-height:1">${hhmm}</div><div style="font-size:7px;color:#e0b899;text-align:center">${fullDay}, ${dayNum} ${monName} ${yr}</div></div>`;
     if (type === 'calendar') return `<div class="wmini-free" style="${rf(148)}">${rivets}<div style="display:flex;justify-content:space-between;padding:0 4px"><span style="font-size:7.6px;font-weight:800;color:#f9762e">${fullMon.toUpperCase()}</span><span style="font-size:7px;color:#e0b899">${yr}</span></div>${renderCalGrid(c => `<span style="${c.isToday?'background:#f1642a;color:#fff;font-weight:800;border-radius:3px':''}">${c.d}</span>`, '#d9a47e')}</div>`;
     if (type === 'stats') {
       const rb = (l,v) => `<div><div style="display:flex;justify-content:space-between;font-size:7px;font-weight:700;margin-bottom:2px"><span style="color:#f5a373">${l}</span><span>${v}%</span></div>${seg10(v,'linear-gradient(90deg,#c94a18,#f9762e)','rgba(255,255,255,.12)',6)}</div>`;
-      return `<div class="wmini-free" style="${rf(148)}">${rivets}<div style="font-size:6.4px;font-weight:700;color:#f5a373;letter-spacing:.1em;padding-left:4px">FORGE LOAD</div>${rb('CPU',CPU)}${rb('RAM',RAM)}${rb('PWR',PWR)}</div>`;
+      return `<div class="wmini-free" style="${rf(148)}">${rivets}<div style="font-size:6.4px;font-weight:700;color:#f5a373;letter-spacing:.1em;padding-left:4px">FORGE LOAD</div>${rb('CPU',CPU)}${rb('RAM',RAM)}${rb('DSK',42)}</div>`;
     }
     if (type === 'music' || type === 'now_playing') return `<div class="wmini-free" style="${rf(148)};align-items:center">${rivets}<svg viewBox="0 0 88 88" style="width:74px;height:74px"><circle cx="44" cy="44" r="39" fill="#0d0806" stroke="rgba(249,118,46,.28)" stroke-width="3"/><circle cx="44" cy="44" r="39" fill="none" stroke="#f9762e" stroke-width="3.2" stroke-dasharray="98 245" stroke-linecap="round" transform="rotate(-90 44 44)"/><circle cx="44" cy="44" r="22" fill="none" stroke="rgba(249,118,46,.28)" stroke-width="1"/><circle cx="44" cy="44" r="12" fill="#f1642a"/><circle cx="44" cy="44" r="3" fill="#120a07"/></svg><div style="width:100%;padding:0 4px">${progBar('#f9762e','rgba(255,255,255,.16)',2.5)}<div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px"><div style="line-height:1.15"><div style="font-size:7.6px;font-weight:700">${TRACK}</div><div style="font-size:6px;color:#e0b899">${ARTIST} · ${TPOS}</div></div>${icPause('#f9762e',7.5)}</div></div></div>`;
     if (type === 'weather') return `<div class="wmini-free" style="${rf(134)}">${rivets}<div style="display:flex;justify-content:space-between;align-items:center;padding:0 3px"><span style="font-size:7px;font-weight:700;color:#f5a373">${CITY}</span>${sfSun(20,'#f9762e','#ffbe7b')}</div><div style="font-size:28px;font-weight:800;line-height:1">${TEMP}</div><div style="font-size:6.6px;color:#e0b899">${COND} · ${HILO}</div></div>`;
@@ -3520,7 +3560,7 @@ function renderWidgets(root) {
       <select class="wd-theme-pill" id="deskThemeSel" title="Active widget theme">${WIDGET_SETS.map(s=>`<option value="${s.id}" ${s.id.toLowerCase()===curTheme.toLowerCase()?'selected':''}>Theme: ${s.name}</option>`).join('')}</select>
       <button class="glass-btn" id="lineUpBtn">Auto-align</button>
       <button class="glass-btn" id="resetPosBtn">Reset layout</button>
-      <button class="glass-btn" id="openLibBtn">+ Add widget</button><div style="display:flex;align-items:center;gap:5px;margin-left:6px" title="Preview wallpaper backdrop"><span style="font-size:10.5px;color:var(--text-3);margin-right:2px">Backdrop:</span><i id="bgWarm" style="width:14px;height:14px;border-radius:50%;background:linear-gradient(135deg,#6e331b,#191210);border:1.5px solid rgba(255,255,255,.5);cursor:pointer"></i><i id="bgDark" style="width:14px;height:14px;border-radius:50%;background:linear-gradient(135deg,#1d2332,#090c14);border:1px solid rgba(255,255,255,.28);cursor:pointer"></i><i id="bgLight" style="width:14px;height:14px;border-radius:50%;background:linear-gradient(135deg,#e2e8f0,#cbd5e1);border:1px solid rgba(0,0,0,.2);cursor:pointer"></i></div>
+      <button class="glass-btn" id="openLibBtn">+ Add widget</button><div style="display:flex;align-items:center;gap:5px;margin-left:6px" title="Preview wallpaper backdrop"><span style="font-size:10.5px;color:var(--text-3);margin-right:2px">Backdrop:</span><i id="bgWarm" style="width:15px;height:15px;border-radius:50%;background:linear-gradient(135deg,#6e331b,#191210);border:1.5px solid #f1642a;cursor:pointer"></i><i id="bgDark" style="width:14px;height:14px;border-radius:50%;background:linear-gradient(135deg,#1d2332,#090c14);border:1px solid rgba(255,255,255,.28);cursor:pointer"></i><i id="bgLight" style="width:14px;height:14px;border-radius:50%;background:linear-gradient(135deg,#e2e8f0,#cbd5e1);border:1px solid rgba(0,0,0,.2);cursor:pointer"></i></div>
       <span style="font-size:11.5px;color:var(--text-3);margin-left:auto">Right-click any widget for menu · Click canvas for All widgets</span>
     </div>
 
@@ -3945,36 +3985,69 @@ function renderWidgets(root) {
 function renderDisplays(root) {
   const mons = STATE.monitors || [];
   const mode = STATE.cfg.monitor_mode;
+  const aspectOf = (w, h) => {
+    const r = (w && h) ? w / h : 16 / 9;
+    if (r > 2.15) return '21:9';
+    if (r > 1.65) return '16:9';
+    if (r > 1.48) return '16:10';
+    if (r < 0.9) return '9:16';
+    return '4:3';
+  };
   root.innerHTML = `
-    <div class="page-header">
-      <div class="page-title">Displays &amp; Layout</div>
-      <div class="page-sub">Configure multi-monitor playback across all connected screens.</div>
+    <div class="page-header" style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap">
+      <div>
+        <div class="page-title">Displays &amp; Layout</div>
+        <div class="page-sub">Configure multi-monitor playback, scaling, and per-screen wallpapers across ${mons.length || 1} connected display${mons.length === 1 ? '' : 's'}.</div>
+      </div>
+      <div class="seg">
+        ${[['SameOnAll','Same on All'],['PerMonitor','Per Monitor'],['SpanAcrossAll','Span All']].map(([m,l]) =>
+          `<button class="${mode === m ? 'active' : ''}" data-mmode="${m}">${l}</button>`
+        ).join('')}
+      </div>
     </div>
 
-    <div class="settings-group">
-      <div class="settings-row">
-        <div><div class="label">Monitor Mode</div><div class="desc">Clone one wallpaper, assign per screen, or span seamlessly</div></div>
-        <div class="seg">
-          ${[['SameOnAll','Same on All'],['PerMonitor','Per Monitor'],['SpanAcrossAll','Span All']].map(([m,l]) =>
-            `<button class="${mode === m ? 'active' : ''}" data-mmode="${m}">${l}</button>`
-          ).join('')}
+    <div class="settings-group" style="padding:18px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+        <div>
+          <div class="label">${mode === 'SpanAcrossAll' ? 'Spanning Single Ultra-Wide Canvas' : mode === 'PerMonitor' ? 'Independent Screen Assignments' : 'Cloned Across All Displays'}</div>
+          <div class="desc">${mode === 'SpanAcrossAll' ? 'One wallpaper stretches continuously across your combined monitor arrangement.' : mode === 'PerMonitor' ? 'Assign a unique shader, video, or image to each connected screen.' : 'Every connected monitor plays the active wallpaper in perfect sync.'}</div>
         </div>
+        <span style="font-size:11px;font-weight:600;color:var(--text-2);padding:3px 9px;border-radius:99px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1)">${mons.length} Connected</span>
       </div>
-      <div class="mon-grid">
+      <div style="display:flex;align-items:flex-end;gap:18px;width:100%">
         ${mons.map((m, idx) => {
-          const assigned = STATE.cfg.per_monitor[m.name] || STATE.cfg.active_wallpaper;
+          const mName = m.name || m.device || ('DISPLAY' + (idx + 1));
+          const assigned = (STATE.cfg.per_monitor && STATE.cfg.per_monitor[mName]) || STATE.cfg.active_wallpaper;
+          const aItem = STATE.cfg.library.find(w => w.id === assigned);
+          const aThumb = aItem ? THUMBS[aItem.id] : null;
+          const aMeta = aItem ? SHADER_META[aItem.id] : null;
+          const asp = aspectOf(m.width, m.height);
+          const scrBg = aThumb
+            ? `url('${aThumb}') center/cover`
+            : aMeta
+              ? `radial-gradient(circle at 28% 30%, ${aMeta.color}55, transparent 58%), linear-gradient(135deg,#181c28,#0b0d14)`
+              : `radial-gradient(circle at 25% 30%, rgba(241,100,42,.38), transparent 55%), radial-gradient(circle at 80% 75%, rgba(56,189,248,.24), transparent 55%), linear-gradient(145deg,#1d202b,#0c0e14)`;
           return `
-            <div class="mon-card">
-              <div class="mon-screen">Display ${idx + 1}${m.is_primary ? ' ★' : ''}<br/>${m.width}×${m.height}</div>
-              <div style="font-size:12px;color:var(--text-2);font-weight:600">${escapeHtml(m.name)}</div>
+            <div class="mon-card" style="flex:${m.width||1920} 1 0;min-width:0;padding:14px;border-radius:14px;background:rgba(255,255,255,.025);border:1px solid ${m.is_primary ? 'rgba(241,100,42,.48)' : 'rgba(255,255,255,.1)'};display:flex;flex-direction:column;gap:10px">
+              <div class="mon-screen" style="position:relative;aspect-ratio:${m.width && m.height ? (m.width + '/' + m.height) : '16/9'};width:100%;border-radius:9px;background:${scrBg};border:1px solid rgba(255,255,255,.18);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;overflow:hidden">
+                ${m.is_primary ? `<span style="position:absolute;top:8px;left:8px;background:rgba(241,100,42,.92);color:#fff;font-size:9px;font-weight:700;padding:2px 7px;border-radius:99px;letter-spacing:.05em">PRIMARY</span>` : ''}
+                <span style="position:absolute;top:8px;right:8px;background:rgba(0,0,0,.55);color:#e2e8f0;font-size:9.5px;font-weight:600;padding:2px 7px;border-radius:6px">${asp}</span>
+                <div style="font-size:15px;font-weight:700;text-shadow:0 2px 10px rgba(0,0,0,.7)">Display ${idx + 1}</div>
+                <div style="font-size:11.5px;color:rgba(255,255,255,.85);text-shadow:0 1px 6px rgba(0,0,0,.7)">${m.width}×${m.height} · ${m.x},${m.y}</div>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px">
+                <span style="color:var(--text-2);font-weight:600">${escapeHtml(m.is_primary ? "Primary Monitor" : "Secondary Monitor")} · <span style="color:var(--text-3);font-family:Consolas,monospace;font-size:10px">${escapeHtml(mName.replace("\\\\\\\\.\\\\","").replace("\\\\.\\",""))}</span></span>
+                <span style="color:var(--text-3);font-size:10.5px">${m.is_primary ? "Main Display" : "Extended"}</span>
+              </div>
               ${mode === 'PerMonitor' ? `
-                <select class="apple-select" data-mname="${escapeAttr(m.name)}">
+                <select class="apple-select" data-mname="${escapeAttr(mName)}" style="width:100%">
                   ${STATE.cfg.library.map(w => `<option value="${escapeAttr(w.id)}" ${w.id === assigned ? 'selected' : ''}>${escapeHtml(w.name)}</option>`).join('')}
                 </select>
-              ` : `<div style="font-size:11px;color:var(--text-3)">Using active wallpaper</div>`}
+              ` : `<div style="font-size:11px;color:var(--text-3);padding:4px 0">${mode === 'SpanAcrossAll' ? 'Spanning across combined desktop' : 'Mirrors active wallpaper'}</div>`}
             </div>
           `;
         }).join('')}
+        ${mons.length === 0 ? `<div class="empty"><h3>No displays reported</h3><p>Connect to the live RustWall engine to detect monitors.</p></div>` : ''}
       </div>
     </div>
   `;
@@ -3984,8 +4057,10 @@ function renderDisplays(root) {
   });
   root.querySelectorAll('select[data-mname]').forEach(sel => {
     sel.onchange = () => {
+      STATE.cfg.per_monitor = STATE.cfg.per_monitor || {};
       STATE.cfg.per_monitor[sel.dataset.mname] = sel.value;
       syncConfig(true);
+      renderDisplays(root);
       toast('Updated display wallpaper');
     };
   });
@@ -3993,18 +4068,29 @@ function renderDisplays(root) {
 
 function renderPlaylists(root) {
   const pl = STATE.cfg.playlist;
+  const lib = STATE.cfg.library || [];
   root.innerHTML = `
-    <div class="page-header">
-      <div class="page-title">Playlists &amp; OLED Care</div>
-      <div class="page-sub">Automatically rotate wallpapers on a timer to keep your desktop fresh and protect OLED panels.</div>
+    <div class="page-header" style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap">
+      <div>
+        <div class="page-title">Playlists &amp; OLED Care</div>
+        <div class="page-sub">Rotate wallpapers on a schedule to keep your desktop fresh and prevent static OLED burn-in.</div>
+      </div>
+      <button class="btn-primary" onclick="nextWallpaper()" style="height:34px;padding:0 16px">Rotate Now</button>
     </div>
-    <div class="settings-group">
+
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:10px">
+      <div class="settings-group" style="padding:10px 14px;margin:0"><div style="font-size:10px;font-weight:700;color:var(--text-3);letter-spacing:.06em">ROTATION</div><div style="font-size:16px;font-weight:700;margin-top:2px;color:${(STATE.cfg.time_of_day||{}).enabled?'#fbbf24':pl.enabled?'#4ade80':'var(--text-2)'}">${(STATE.cfg.time_of_day||{}).enabled ? 'Schedule Active' : pl.enabled ? 'Every ' + (pl.interval_minutes >= 60 ? (pl.interval_minutes/60) + ' hr' : pl.interval_minutes + ' min') : 'Paused'}</div></div>
+      <div class="settings-group" style="padding:12px 14px;margin:0"><div style="font-size:10px;font-weight:700;color:var(--text-3);letter-spacing:.06em">LIBRARY QUEUE</div><div style="font-size:17px;font-weight:700;margin-top:2px">${lib.length} Wallpaper${lib.length===1?'':'s'}</div></div>
+      <div class="settings-group" style="padding:12px 14px;margin:0"><div style="font-size:10px;font-weight:700;color:var(--text-3);letter-spacing:.06em">OLED CARE</div><div style="font-size:16px;font-weight:700;margin-top:2px;color:${(STATE.cfg.time_of_day||{}).enabled?'#4ade80':'var(--accent)'}">${(STATE.cfg.time_of_day||{}).enabled ? 'Schedule Protected' : pl.shuffle ? 'Shuffle Active' : 'Sequential'}</div></div>
+    </div>
+
+    <div class="settings-group" style="${(STATE.cfg.time_of_day||{}).enabled?'opacity:0.48':''}">
       <div class="settings-row">
-        <div><div class="label">Enable Auto-Rotation</div><div class="desc">Automatically switch to the next wallpaper</div></div>
+        <div><div class="label">Enable Auto-Rotation</div><div class="desc">Automatically switch to the next wallpaper on your interval</div></div>
         <label class="switch"><input type="checkbox" id="plEnable" ${pl.enabled ? 'checked' : ''}/><span class="track"></span></label>
       </div>
       <div class="settings-row">
-        <div><div class="label">Shuffle Order</div><div class="desc">Pick a random wallpaper instead of sequential order</div></div>
+        <div><div class="label">Shuffle Order</div><div class="desc">Pick a random wallpaper instead of sequential cycling</div></div>
         <label class="switch"><input type="checkbox" id="plShuffle" ${pl.shuffle ? 'checked' : ''}/><span class="track"></span></label>
       </div>
       <div class="settings-row">
@@ -4015,30 +4101,42 @@ function renderPlaylists(root) {
           ).join('')}
         </div>
       </div>
-      <div class="settings-row">
-        <div class="label">Trigger manually</div>
-        <button class="btn-primary" onclick="nextWallpaper()">Rotate Now</button>
-      </div>
     </div>
 
-    <div class="page-header" style="margin-top:22px"><div class="section-title">Time-of-Day Schedule</div><div class="page-sub">Automatically switch wallpapers for Morning, Afternoon, Evening &amp; Night.</div></div>
+    ${lib.length > 0 ? `
+      <div class="page-header" style="margin-top:18px;margin-bottom:8px"><div class="section-title">Rotation Queue Preview</div></div>
+      <div style="display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px;margin-bottom:2px;mask-image:linear-gradient(90deg,#000 88%,transparent)">
+        ${lib.slice(0, 12).map(w => {
+          const isAct = w.id === STATE.cfg.active_wallpaper;
+          const m = SHADER_META[w.id];
+          const th = THUMBS[w.id];
+          const bg = th ? `url('${th}') center/cover` : m ? `radial-gradient(circle at 30% 30%,${m.color}66,transparent 65%),#12151f` : `linear-gradient(135deg,#1f2330,#0f1118)`;
+          return `<div style="flex:0 0 132px;border-radius:10px;border:1px solid ${isAct?'var(--accent)':'rgba(255,255,255,.1)'};overflow:hidden;background:#0e1017;cursor:pointer" onclick="applyWallpaper('${escapeAttr(w.id)}')">
+            <div style="height:46px;background:${bg};position:relative">${isAct?`<span style="position:absolute;top:5px;right:5px;background:var(--accent);color:#fff;font-size:8.5px;font-weight:700;padding:1px 5px;border-radius:99px">NOW</span>`:''}</div>
+            <div style="padding:6px 8px;font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(w.name)}</div>
+          </div>`;
+        }).join('')}
+      </div>
+    ` : ''}
+
+    <div style="display:flex;justify-content:space-between;align-items:baseline;margin:16px 0 8px"><div class="section-title" style="font-size:13.5px">Time-of-Day Schedule</div></div>
     <div class="settings-group">
       <div class="settings-row">
         <div><div class="label">Enable Time-of-Day Rules</div><div class="desc">Overrides timer rotation when enabled</div></div>
         <label class="switch"><input type="checkbox" id="todEnable" ${(STATE.cfg.time_of_day||{}).enabled ? 'checked' : ''}/><span class="track"></span></label>
       </div>
-      ${[['morning','Morning (06–12)'],['afternoon','Afternoon (12–17)'],['evening','Evening (17–21)'],['night','Night (21–06)']].map(([k,lbl]) => {
+      ${[['morning','Morning (06:00–12:00)'],['afternoon','Afternoon (12:00–17:00)'],['evening','Evening (17:00–21:00)'],['night','Night (21:00–06:00)']].map(([k,lbl]) => {
         const cur = (STATE.cfg.time_of_day||{})[k] || '';
-        return `<div class="settings-row"><div class="label">${lbl}</div>
+        return `<div class="settings-row" style="padding:9px 16px"><div class="label">${lbl}</div>
           <select class="apple-select" data-tod="${k}">
             <option value="">(Keep current)</option>
-            ${STATE.cfg.library.map(w => `<option value="${escapeAttr(w.id)}" ${w.id===cur?'selected':''}>${escapeHtml(w.name)}</option>`).join('')}
+            ${lib.map(w => `<option value="${escapeAttr(w.id)}" ${w.id===cur?'selected':''}>${escapeHtml(w.name)}</option>`).join('')}
           </select></div>`;
       }).join('')}
     </div>
   `;
-  document.getElementById('plEnable').onchange = e => { pl.enabled = e.target.checked; syncConfig(true); };
-  document.getElementById('plShuffle').onchange = e => { pl.shuffle = e.target.checked; syncConfig(true); };
+  document.getElementById('plEnable').onchange = e => { pl.enabled = e.target.checked; syncConfig(true); renderPlaylists(root); };
+  document.getElementById('plShuffle').onchange = e => { pl.shuffle = e.target.checked; syncConfig(true); renderPlaylists(root); };
   document.getElementById('todEnable').onchange = e => { STATE.cfg.time_of_day = STATE.cfg.time_of_day || {}; STATE.cfg.time_of_day.enabled = e.target.checked; syncConfig(true); };
   root.querySelectorAll('select[data-tod]').forEach(sel => sel.onchange = () => {
     STATE.cfg.time_of_day = STATE.cfg.time_of_day || {};
@@ -4053,28 +4151,53 @@ function renderPlaylists(root) {
 
 function renderPower(root) {
   const pw = STATE.cfg.power;
+  const thr = pw.low_battery_threshold || 40;
   root.innerHTML = `
     <div class="page-header">
       <div class="page-title">Smart Power &amp; Startup</div>
-      <div class="page-sub">Zero FPS drops in games — RustWall automatically sleeps when you need full performance.</div>
+      <div class="page-sub">Zero FPS drops in games — RustWall sleeps automatically when you need full GPU &amp; battery.</div>
     </div>
+
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:10px">
+      <div class="settings-group" style="padding:12px 14px;margin:0"><div style="font-size:10px;font-weight:700;color:var(--text-3);letter-spacing:.06em">ENGINE FOOTPRINT</div><div style="font-size:17px;font-weight:700;margin-top:2px;color:#4ade80">Ultra-Light Native</div><div style="font-size:10.5px;color:var(--text-3)">Close Studio → 0 MB UI RAM</div></div>
+      <div class="settings-group" style="padding:12px 14px;margin:0"><div style="font-size:10px;font-weight:700;color:var(--text-3);letter-spacing:.06em">GAME PROTECTION</div><div style="font-size:17px;font-weight:700;margin-top:2px;color:${pw.pause_on_fullscreen?'var(--accent)':'var(--text-2)'}">${pw.pause_on_fullscreen ? 'Armed (0% GPU)' : 'Disabled'}</div><div style="font-size:10.5px;color:var(--text-3)">Fullscreen auto-detect</div></div>
+      <div class="settings-group" style="padding:12px 14px;margin:0"><div style="font-size:10px;font-weight:700;color:var(--text-3);letter-spacing:.06em">LOW BATTERY CUTOFF</div><div style="font-size:17px;font-weight:700;margin-top:2px" id="pwThrCard">${thr}%</div><div style="font-size:10.5px;color:var(--text-3)">When unplugged below cutoff</div></div>
+    </div>
+
     <div class="settings-group">
       ${settingsToggle('pw', 'pause_on_fullscreen', 'Auto-pause on Fullscreen Apps & Games', 'Instant 0% GPU while gaming or watching fullscreen video', pw.pause_on_fullscreen)}
       ${settingsToggle('pw', 'auto_mute_fullscreen', 'Auto-mute Video Audio on Fullscreen', 'Prevents overlapping sound while playing games', pw.auto_mute_fullscreen)}
       ${settingsToggle('pw', 'pause_on_maximized', 'Auto-pause on Maximized Windows', 'Save extra power when working in full-window apps', pw.pause_on_maximized)}
-      ${settingsToggle('pw', 'pause_on_battery', 'Battery Saver Protection', 'Pause automatically when Battery Saver is ON or below 40%', pw.pause_on_battery)}
+      ${settingsToggle('pw', 'pause_on_battery', 'Battery Saver Protection', 'Pause automatically when Windows Battery Saver mode is ON', pw.pause_on_battery)}
+      <div class="settings-row">
+        <div><div class="label">Low Battery Threshold</div><div class="desc">Pause animations automatically when unplugged charge drops below this level</div></div>
+        <div style="display:flex;align-items:center;gap:10px">
+          <input type="range" id="pwThrRange" min="10" max="80" step="5" value="${thr}" style="width:200px"/>
+          <span id="pwThrVal" style="width:36px;text-align:right;font-weight:700;font-size:12.5px">${thr}%</span>
+        </div>
+      </div>
       ${settingsToggle('pw', 'pause_on_lock', 'Pause on Screen Lock', 'Suspends rendering while Windows is locked', pw.pause_on_lock)}
     </div>
+
     <div class="settings-group">
       <div class="settings-row">
-        <div><div class="label">Start RustWall with Windows</div><div class="desc">Zero-admin HKCU Run entry — launches silently in system tray</div></div>
+        <div><div class="label">Start RustWall with Windows</div><div class="desc">Launches silently in the Windows system tray at sign-in</div></div>
         <label class="switch"><input type="checkbox" id="autoStartChk" ${STATE.cfg.start_with_windows ? 'checked' : ''}/><span class="track"></span></label>
       </div>
     </div>
   `;
   root.querySelectorAll('input[data-pw]').forEach(i => {
-    i.onchange = () => { pw[i.dataset.pw] = i.checked; syncConfig(true); };
+    i.onchange = () => { pw[i.dataset.pw] = i.checked; syncConfig(true); renderPower(root); };
   });
+  const tr = document.getElementById('pwThrRange');
+  if (tr) { paintSliderFill(tr); tr.oninput = () => { paintSliderFill(tr);
+    const val = parseInt(tr.value);
+    pw.low_battery_threshold = val;
+    document.getElementById('pwThrVal').textContent = val + '%';
+    const card = document.getElementById('pwThrCard');
+    if (card) card.textContent = val + '%';
+    syncConfig(false);
+  }; }
   document.getElementById('autoStartChk').onchange = e => {
     STATE.cfg.start_with_windows = e.target.checked;
     post('set_autostart', { enabled: e.target.checked });
@@ -4084,26 +4207,30 @@ function renderPower(root) {
 }
 
 function renderAbout(root) {
-  const upd = STATE.cfg.updates || { github_repo: '', auto_check: true };
+  const upd = STATE.cfg.updates || { github_repo: 'amith99-99/rustwall', auto_check: true };
+  const cfgPath = STATE.config_path || '%APPDATA%\\RustWall\\config.json';
   root.innerHTML = `
     <div class="page-header">
       <div class="page-title">Updates &amp; About</div>
-      <div class="page-sub">Automatic GitHub Releases updater powered by native Windows WinHTTP (zero bloat).</div>
+      <div class="page-sub">Automatic GitHub Releases updater powered by native Windows WinHTTP — zero bloat, zero telemetry.</div>
     </div>
 
     <div class="settings-group">
-      <div class="settings-row" style="gap:16px;justify-content:flex-start">
-        <img src="${STATE.logo}" style="width:58px;height:58px;border-radius:14px;box-shadow:0 8px 24px rgba(241,100,42,0.35)"/>
-        <div>
-          <div style="font-size:20px;font-weight:700;letter-spacing:-0.02em">RustWall Studio v${escapeHtml(STATE.version || '1.1.0')}</div>
-          <div style="color:var(--accent);font-size:12.5px;font-weight:600;margin-top:2px">Open Source (MIT) · Zero Telemetry · Zero FFmpeg Bloat</div>
+      <div class="settings-row" style="gap:16px;justify-content:space-between;flex-wrap:wrap">
+        <div style="display:flex;align-items:center;gap:16px">
+          <img src="${STATE.logo}" style="width:58px;height:58px;border-radius:14px;box-shadow:0 8px 24px rgba(241,100,42,0.35)"/>
+          <div>
+            <div style="font-size:20px;font-weight:700;letter-spacing:-0.02em">RustWall Studio v${escapeHtml(STATE.version || '2.9.0')}</div>
+            <div style="color:var(--accent);font-size:12px;font-weight:600;margin-top:2px">Open Source (MIT) · Zero Telemetry · <span style="color:#4ade80">● Ready &amp; Up to date</span></div>
+          </div>
         </div>
+        <div style="display:flex;gap:8px"><button class="glass-btn" id="openRelBtn">Release Notes ↗</button><button class="glass-btn" id="openGhBtn">GitHub ↗</button></div>
       </div>
 
       <div class="settings-row">
         <div style="flex:1">
           <div class="label">GitHub Repository</div>
-          <div class="desc">Enter <code>owner/repo</code> or full GitHub URL (e.g. <code>amith/rustwall</code>)</div>
+          <div class="desc">Enter <code>owner/repo</code> or full GitHub URL (e.g. <code>amith99-99/rustwall</code>)</div>
         </div>
         <div style="display:flex;gap:8px;align-items:center">
           <input class="search-input" id="ghRepoInput" style="width:240px;padding:0 12px" placeholder="owner/rustwall" value="${escapeAttr(upd.github_repo || '')}"/>
@@ -4134,19 +4261,28 @@ function renderAbout(root) {
       ` : ''}
     </div>
 
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0">
+      <div class="settings-group" style="padding:12px 14px;margin:0"><div style="font-size:10px;font-weight:700;color:var(--text-3);letter-spacing:.06em">CORE ENGINE</div><div style="font-size:15px;font-weight:700;margin-top:3px">Rust + Win32</div><div style="font-size:10.5px;color:var(--text-3)">Split-process · 0 MB UI RAM</div></div>
+      <div class="settings-group" style="padding:12px 14px;margin:0"><div style="font-size:10px;font-weight:700;color:var(--text-3);letter-spacing:.06em">GRAPHICS &amp; MEDIA</div><div style="font-size:15px;font-weight:700;margin-top:3px">D3D11 + Direct2D</div><div style="font-size:10.5px;color:var(--text-3)">Media Foundation · WASAPI</div></div>
+      <div class="settings-group" style="padding:12px 14px;margin:0"><div style="font-size:10px;font-weight:700;color:var(--text-3);letter-spacing:.06em">COMPATIBILITY</div><div style="font-size:15px;font-weight:700;margin-top:3px">Windows 10 / 11</div><div style="font-size:10.5px;color:var(--text-3)">Win10 19041+ · Win11 24H2/25H2</div></div>
+    </div>
+
     <div class="settings-group">
       <div class="settings-row">
-        <div><div class="label">Split-Process Engine</div><div class="desc">Pure Win32 + D3D11 + D2D/DirectWrite + Media Foundation + WASAPI + WinHTTP. Closing Studio exits WebView2 completely (<b>0 MB UI RAM</b>).</div></div>
-      </div>
-      <div class="settings-row">
-        <div><div class="label">Windows 11 24H2 / 25H2 Compatible</div><div class="desc">Child WorkerW + DXGI FLIP_DISCARD composition for Build 26100–26300+, plus classic WorkerW.</div></div>
-      </div>
-      <div class="settings-row">
-        <div><div class="label">Config Location</div><div class="desc" style="font-family:Consolas,monospace">${escapeHtml(STATE.config_path || '')}</div></div>
+        <div>
+          <div class="label">Config Location</div>
+          <div class="desc" style="font-family:Consolas,monospace">${escapeHtml(cfgPath)}</div>
+        </div>
+        <button class="glass-btn" id="copyCfgBtn" style="height:30px;padding:0 12px;font-size:11.5px">Copy Path</button>
       </div>
     </div>
   `;
 
+  const ogb = document.getElementById('openGhBtn');
+  if (ogb) ogb.onclick = () => post('open_url', { url: 'https://github.com/' + ((upd.github_repo || 'amith99-99/rustwall').replace(/^https?:\/\/github\.com\//, '')) });
+  const orb = document.getElementById('openRelBtn'); if (orb) orb.onclick = () => post('open_url', { url: 'https://github.com/amith99-99/rustwall/releases/latest' });
+  const ccb = document.getElementById('copyCfgBtn');
+  if (ccb) ccb.onclick = () => { navigator.clipboard?.writeText(cfgPath); toast('Copied config path'); };
   document.getElementById('autoUpdChk').onchange = e => {
     STATE.cfg.updates = STATE.cfg.updates || { github_repo: '', auto_check: true };
     STATE.cfg.updates.auto_check = e.target.checked;
@@ -4235,7 +4371,7 @@ function nextWallpaper() {
 }
 function goTab(tab) {
   CURRENT_TAB = tab;
-  document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  document.querySelectorAll('.nav-item').forEach(b => { b.classList.remove('active'); b.blur(); if (b.dataset.tab === tab) b.classList.add('active'); });
   updateChrome();
   render();
 }

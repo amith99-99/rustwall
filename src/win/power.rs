@@ -10,6 +10,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 pub struct PowerState {
     pub should_pause: bool,
     pub should_mute: bool,
+    #[allow(dead_code)]
     pub reason: Option<&'static str>,
 }
 

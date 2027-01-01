@@ -68,6 +68,7 @@ impl ShaderPreset {
         }
     }
 
+    #[allow(dead_code)]
     pub fn description(&self) -> &'static str {
         match self {
             ShaderPreset::Aurora => "Flowing northern lights over a starry arctic sky",
@@ -94,6 +95,7 @@ impl ShaderPreset {
         }
     }
 
+    #[allow(dead_code)]
     pub fn accent_rgb(&self) -> [u8; 3] {
         match self {
             ShaderPreset::Aurora => [56, 224, 178],

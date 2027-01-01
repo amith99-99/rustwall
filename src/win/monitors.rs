@@ -15,6 +15,7 @@ pub struct MonitorInfo {
 }
 
 impl MonitorInfo {
+    #[allow(dead_code)]
     pub fn display_label(&self, idx: usize) -> String {
         let prim = if self.is_primary { " (Primary)" } else { "" };
         format!("Display {}{} — {}×{}", idx + 1, prim, self.width, self.height)

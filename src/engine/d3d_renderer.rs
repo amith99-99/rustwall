@@ -1042,8 +1042,8 @@ pub unsafe fn draw_widgets(
             Some(ref fd),
             Ok(ref wb),
             Ok(ref db),
-            Ok(ref gb),
-            Ok(ref br),
+            Ok(ref _gb),
+            Ok(ref _br),
             Ok(ref ab),
             Ok(ref asb),
             Ok(ref sb),
@@ -1294,8 +1294,8 @@ pub unsafe fn draw_widgets(
             Some(ref fs),
             Ok(ref wb),
             Ok(ref db),
-            Ok(ref gb),
-            Ok(ref br),
+            Ok(ref _gb),
+            Ok(ref _br),
             Ok(ref tr),
             Ok(ref ab),
             Ok(ref gr),
@@ -1375,7 +1375,7 @@ pub unsafe fn draw_widgets(
 
     // ── 4. Battery & Power Glass Pill ──
     if wg.show_battery {
-        if let (Some(ref fs), Ok(ref wb), Ok(ref db), Ok(ref gb), Ok(ref br), Ok(ref gr), Ok(ref am), Ok(ref rd)) =
+        if let (Some(ref fs), Ok(ref wb), Ok(ref db), Ok(ref _gb), Ok(ref _br), Ok(ref gr), Ok(ref am), Ok(ref rd)) =
             (&fonts.stats, &white, &dim, &glass, &border, &green, &amber, &red)
         {
             let pw = 210.0 * scale;
@@ -1430,7 +1430,7 @@ pub unsafe fn draw_widgets(
 
     // ── 5. Mini Month Calendar Card (Today highlighted in Rust orange!) ──
     if wg.show_calendar {
-        if let (Some(ref fs), Ok(ref wb), Ok(ref db), Ok(ref gb), Ok(ref br), Ok(ref ab)) =
+        if let (Some(ref fs), Ok(ref wb), Ok(ref db), Ok(ref _gb), Ok(ref _br), Ok(ref ab)) =
             (&fonts.stats, &white, &dim, &glass, &border, &accent)
         {
             let cw = 250.0 * scale;
@@ -1521,7 +1521,7 @@ pub unsafe fn draw_widgets(
 
     // ── 6. Now Playing Media Pill (Spotify, YouTube, Chrome, VLC via SMTC!) ──
     if wg.show_now_playing && now_playing.has_media {
-        if let (Some(ref fd), Some(ref fs), Ok(ref wb), Ok(ref db), Ok(ref gb), Ok(ref br), Ok(ref ab)) =
+        if let (Some(ref fd), Some(ref fs), Ok(ref wb), Ok(ref db), Ok(ref _gb), Ok(ref _br), Ok(ref ab)) =
             (&fonts.date, &fonts.stats, &white, &dim, &glass, &border, &accent)
         {
             let nw = 320.0 * scale;
@@ -1570,7 +1570,7 @@ pub unsafe fn draw_widgets(
 
     // ── 7. Live Weather Glass Card (Open-Meteo, zero API key!) ──
     if wg.show_weather {
-        if let (Some(ref fd), Some(ref fs), Ok(ref wb), Ok(ref db), Ok(ref gb), Ok(ref br), Ok(ref ab)) =
+        if let (Some(ref fd), Some(ref fs), Ok(ref wb), Ok(ref db), Ok(ref _gb), Ok(ref _br), Ok(ref ab)) =
             (&fonts.date, &fonts.stats, &white, &dim, &glass, &border, &accent)
         {
             let ww = 228.0 * scale;
