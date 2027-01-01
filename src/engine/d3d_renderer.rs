@@ -1,4 +1,5 @@
 use crate::config::{AppConfig, AudioVizStyle, ClockStyle, CornerPosition, FitMode};
+use crate::discover::WeatherInfo;
 use crate::engine::audio::{AudioSnapshot, NUM_BANDS};
 use crate::engine::image_loader::{self, LoadedMedia};
 use crate::engine::media_info::NowPlaying;
@@ -488,6 +489,7 @@ impl D3DRenderer {
         audio: &AudioSnapshot,
         stats: &SysStats,
         now_playing: &NowPlaying,
+        weather: &WeatherInfo,
     ) {
         // Advance animated GIF frame if applicable
         if shader_preset.is_none() {
@@ -601,9 +603,11 @@ impl D3DRenderer {
                 || wg.show_calendar
                 || wg.show_now_playing
                 || wg.show_greeting
+                || wg.show_weather
+                || wg.music_mode
                 || wg.show_audio_bars
             {
-                self.render_widgets(cfg, audio, stats, now_playing);
+                self.render_widgets(cfg, audio, stats, now_playing, weather);
             }
 
             let hr = self.swapchain.Present(1, windows::Win32::Graphics::Dxgi::DXGI_PRESENT(0));
@@ -619,6 +623,7 @@ impl D3DRenderer {
         audio: &AudioSnapshot,
         stats: &SysStats,
         now_playing: &NowPlaying,
+        weather: &WeatherInfo,
     ) {
         let Some(ref rt) = self.d2d_rt else {
             return;
@@ -633,6 +638,7 @@ impl D3DRenderer {
             audio,
             stats,
             now_playing,
+            weather,
         );
         let _ = rt.EndDraw(None, None);
     }
@@ -648,9 +654,11 @@ pub unsafe fn draw_widgets(
     audio: &AudioSnapshot,
     stats: &SysStats,
     now_playing: &NowPlaying,
+    weather: &WeatherInfo,
 ) {
     let wg = &cfg.widgets;
-    let scale = (h / 1080.0).clamp(0.75, 1.8);
+    let user_scale = wg.widget_scale.clamp(0.6, 1.8);
+    let scale = (h / 1080.0).clamp(0.75, 1.8) * user_scale;
     let alpha = wg.widget_opacity.clamp(0.2, 1.0);
     let pad = (h * 0.048).clamp(32.0, 72.0);
     let ac = wg.audio_bar_color;
@@ -671,8 +679,13 @@ pub unsafe fn draw_widgets(
             windows::Win32::Graphics::DirectWrite::DWRITE_MEASURING_MODE_NATURAL,
         );
     };
-    let corner_xy = |pos: CornerPosition, bw: f32, bh: f32, bottom_extra: f32| -> (f32, f32) {
-        match pos {
+    let resolve_pos = |key: &str, fallback: CornerPosition, bw: f32, bh: f32, bottom_extra: f32| -> (f32, f32) {
+        if let Some(p) = wg.custom_positions.get(key) {
+            let x = (p[0].clamp(0.0, 1.0) * (w - bw).max(0.0)).clamp(0.0, (w - bw).max(0.0));
+            let y = (p[1].clamp(0.0, 1.0) * (h - bh).max(0.0)).clamp(0.0, (h - bh).max(0.0));
+            return (x, y);
+        }
+        match fallback {
             CornerPosition::TopLeft => (pad, pad),
             CornerPosition::TopRight => (w - pad - bw, pad),
             CornerPosition::BottomLeft => (pad, h - pad - bh - bottom_extra),
@@ -746,7 +759,7 @@ pub unsafe fn draw_widgets(
 
             let box_w = if wg.show_seconds { 430.0 * scale } else { 360.0 * scale };
             let box_h = (if wg.show_greeting { 142.0 } else { 116.0 }) * scale;
-            let (x, y) = corner_xy(wg.clock_position, box_w, box_h, bottom_reserve);
+            let (x, y) = resolve_pos("clock", wg.clock_position, box_w, box_h, bottom_reserve);
             let align = match wg.clock_position {
                 CornerPosition::TopLeft | CornerPosition::BottomLeft => DWRITE_TEXT_ALIGNMENT_LEADING,
                 CornerPosition::TopRight | CornerPosition::BottomRight => DWRITE_TEXT_ALIGNMENT_TRAILING,
@@ -755,8 +768,8 @@ pub unsafe fn draw_widgets(
             let _ = fc.SetTextAlignment(align);
             let _ = fd.SetTextAlignment(align);
 
-            let pad_in = if wg.clock_style == ClockStyle::GlassCard { 18.0 * scale } else { 0.0 };
-            if wg.clock_style == ClockStyle::GlassCard {
+            let pad_in = if wg.clock_style == ClockStyle::GlassCard || wg.clock_style == ClockStyle::NixieTube { 18.0 * scale } else { 0.0 };
+            if wg.clock_style == ClockStyle::GlassCard || wg.clock_style == ClockStyle::NixieTube {
                 let rr = D2D1_ROUNDED_RECT {
                     rect: D2D_RECT_F {
                         left: x - pad_in,
@@ -768,7 +781,7 @@ pub unsafe fn draw_widgets(
                     radiusY: 18.0 * scale,
                 };
                 rt.FillRoundedRectangle(&rr, gb);
-                rt.DrawRoundedRectangle(&rr, br, 1.0, None);
+                rt.DrawRoundedRectangle(&rr, if wg.clock_style == ClockStyle::NixieTube { ab } else { br }, 1.2, None);
             }
 
             if wg.show_clock {
@@ -778,7 +791,26 @@ pub unsafe fn draw_widgets(
                     right: x + box_w,
                     bottom: y + 80.0 * scale,
                 };
-                if wg.clock_style == ClockStyle::NeonGlow {
+                if wg.clock_style == ClockStyle::NixieTube {
+                    let nixie_core = rt.CreateSolidColorBrush(&col_rgba(1.0, 0.56, 0.14, alpha), None);
+                    let nixie_glow = rt.CreateSolidColorBrush(&col_rgba(1.0, 0.36, 0.05, alpha * 0.34), None);
+                    if let (Ok(ref nc), Ok(ref ng)) = (nixie_core, nixie_glow) {
+                        for (ox, oy) in [(-3.0, 0.0), (3.0, 0.0), (0.0, -3.0), (0.0, 3.0), (-2.0, -2.0), (2.0, 2.0)] {
+                            draw_txt(
+                                &time_str,
+                                fc,
+                                D2D_RECT_F {
+                                    left: trect.left + ox * scale,
+                                    top: trect.top + oy * scale,
+                                    right: trect.right + ox * scale,
+                                    bottom: trect.bottom + oy * scale,
+                                },
+                                ng,
+                            );
+                        }
+                        draw_txt(&time_str, fc, trect, nc);
+                    }
+                } else if wg.clock_style == ClockStyle::NeonGlow {
                     for (ox, oy) in [(-2.0, 0.0), (2.0, 0.0), (0.0, -2.0), (0.0, 2.0)] {
                         draw_txt(
                             &time_str,
@@ -857,7 +889,7 @@ pub unsafe fn draw_widgets(
             (&white, &glass, &border, &accent)
         {
             let d = 166.0 * scale;
-            let (x, y) = corner_xy(wg.analog_position, d, d, bottom_reserve);
+            let (x, y) = resolve_pos("analog", wg.analog_position, d, d, bottom_reserve);
             let cx = x + d * 0.5;
             let cy = y + d * 0.5;
             let r = d * 0.48;
@@ -948,7 +980,7 @@ pub unsafe fn draw_widgets(
         ) {
             let cw = 264.0 * scale;
             let ch = 84.0 * scale;
-            let (x, y) = corner_xy(wg.stats_position, cw, ch, bottom_reserve);
+            let (x, y) = resolve_pos("stats", wg.stats_position, cw, ch, bottom_reserve);
             let rr = D2D1_ROUNDED_RECT {
                 rect: D2D_RECT_F { left: x, top: y, right: x + cw, bottom: y + ch },
                 radiusX: 14.0 * scale,
@@ -1014,7 +1046,7 @@ pub unsafe fn draw_widgets(
         {
             let pw = 210.0 * scale;
             let ph = 42.0 * scale;
-            let (x, y) = corner_xy(wg.battery_position, pw, ph, bottom_reserve);
+            let (x, y) = resolve_pos("battery", wg.battery_position, pw, ph, bottom_reserve);
             let rr = D2D1_ROUNDED_RECT {
                 rect: D2D_RECT_F { left: x, top: y, right: x + pw, bottom: y + ph },
                 radiusX: 12.0 * scale, radiusY: 12.0 * scale,
@@ -1073,7 +1105,7 @@ pub unsafe fn draw_widgets(
         {
             let cw = 250.0 * scale;
             let ch = 196.0 * scale;
-            let (x, y) = corner_xy(wg.calendar_position, cw, ch, bottom_reserve);
+            let (x, y) = resolve_pos("calendar", wg.calendar_position, cw, ch, bottom_reserve);
             let rr = D2D1_ROUNDED_RECT {
                 rect: D2D_RECT_F { left: x, top: y, right: x + cw, bottom: y + ch },
                 radiusX: 16.0 * scale, radiusY: 16.0 * scale,
@@ -1154,7 +1186,7 @@ pub unsafe fn draw_widgets(
         {
             let nw = 320.0 * scale;
             let nh = 68.0 * scale;
-            let (x, y) = corner_xy(wg.now_playing_position, nw, nh, bottom_reserve);
+            let (x, y) = resolve_pos("now_playing", wg.now_playing_position, nw, nh, bottom_reserve);
             let rr = D2D1_ROUNDED_RECT {
                 rect: D2D_RECT_F { left: x, top: y, right: x + nw, bottom: y + nh },
                 radiusX: 15.0 * scale, radiusY: 15.0 * scale,
@@ -1196,7 +1228,113 @@ pub unsafe fn draw_widgets(
         }
     }
 
-    // ── 7. Real-Time Audio Visualizer (Bars or MirrorCenter) ──
+    // ── 7. Live Weather Glass Card (Open-Meteo, zero API key!) ──
+    if wg.show_weather {
+        if let (Some(ref fd), Some(ref fs), Ok(ref wb), Ok(ref db), Ok(ref gb), Ok(ref br), Ok(ref ab)) =
+            (&fonts.date, &fonts.stats, &white, &dim, &glass, &border, &accent)
+        {
+            let ww = 228.0 * scale;
+            let wh = 76.0 * scale;
+            let (x, y) = resolve_pos("weather", wg.weather_position, ww, wh, bottom_reserve);
+            let rr = D2D1_ROUNDED_RECT {
+                rect: D2D_RECT_F { left: x, top: y, right: x + ww, bottom: y + wh },
+                radiusX: 15.0 * scale, radiusY: 15.0 * scale,
+            };
+            rt.FillRoundedRectangle(&rr, gb);
+            rt.DrawRoundedRectangle(&rr, br, 1.0, None);
+            let _ = fd.SetTextAlignment(DWRITE_TEXT_ALIGNMENT_LEADING);
+            let _ = fs.SetTextAlignment(DWRITE_TEXT_ALIGNMENT_LEADING);
+            let _ = fd.SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
+            let _ = fs.SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
+            if weather.ok {
+                draw_txt(
+                    &format!("{:.0}°C  •  {}", weather.temp_c, weather.condition),
+                    fd,
+                    D2D_RECT_F { left: x + 16.0 * scale, top: y + 10.0 * scale, right: x + ww - 12.0 * scale, bottom: y + 42.0 * scale },
+                    wb,
+                );
+                draw_txt(
+                    &format!("{}  ·  Wind {:.0} km/h", weather.city, weather.wind_kmh),
+                    fs,
+                    D2D_RECT_F { left: x + 16.0 * scale, top: y + 42.0 * scale, right: x + ww - 12.0 * scale, bottom: y + 66.0 * scale },
+                    db,
+                );
+            } else {
+                draw_txt(
+                    "Loading Weather…",
+                    fd,
+                    D2D_RECT_F { left: x + 16.0 * scale, top: y + 10.0 * scale, right: x + ww - 12.0 * scale, bottom: y + 44.0 * scale },
+                    ab,
+                );
+                draw_txt(
+                    &wg.weather_city,
+                    fs,
+                    D2D_RECT_F { left: x + 16.0 * scale, top: y + 42.0 * scale, right: x + ww - 12.0 * scale, bottom: y + 66.0 * scale },
+                    db,
+                );
+            }
+        }
+    }
+
+    // ── 8. Fullscreen Music Mode (Spinning Vinyl Record + Track Centerpiece!) ──
+    if wg.music_mode && now_playing.has_media {
+        if let (Some(ref fd), Some(ref fs), Ok(ref wb), Ok(ref db), Ok(ref gb), Ok(ref br), Ok(ref ab)) =
+            (&fonts.date, &fonts.stats, &white, &dim, &glass, &border, &accent)
+        {
+            let cx = w * 0.5;
+            let cy = h * 0.45;
+            let vr = (h * 0.165).clamp(110.0, 220.0) * (1.0 + audio.bass * 0.045);
+            let aura = D2D1_ELLIPSE {
+                point: D2D_POINT_2F { x: cx, y: cy },
+                radiusX: vr * 1.12,
+                radiusY: vr * 1.12,
+            };
+            rt.FillEllipse(&aura, gb);
+            let disc = D2D1_ELLIPSE {
+                point: D2D_POINT_2F { x: cx, y: cy },
+                radiusX: vr,
+                radiusY: vr,
+            };
+            rt.FillEllipse(&disc, gb);
+            rt.DrawEllipse(&disc, ab, 2.2, None);
+            for g_i in 1..=5 {
+                let gr = vr * (0.42 + g_i as f32 * 0.10);
+                rt.DrawEllipse(
+                    &D2D1_ELLIPSE { point: D2D_POINT_2F { x: cx, y: cy }, radiusX: gr, radiusY: gr },
+                    br,
+                    1.0,
+                    None,
+                );
+            }
+            let spin = (st.wSecond as f32 + st.wMilliseconds as f32 / 1000.0) * 1.8;
+            let sx = cx + spin.cos() * vr * 0.92;
+            let sy = cy + spin.sin() * vr * 0.92;
+            if now_playing.playing {
+                rt.DrawLine(D2D_POINT_2F { x: cx, y: cy }, D2D_POINT_2F { x: sx, y: sy }, br, 2.0, None);
+            }
+            let lbl = D2D1_ELLIPSE { point: D2D_POINT_2F { x: cx, y: cy }, radiusX: vr * 0.30, radiusY: vr * 0.30 };
+            rt.FillEllipse(&lbl, ab);
+            let spindle = D2D1_ELLIPSE { point: D2D_POINT_2F { x: cx, y: cy }, radiusX: vr * 0.06, radiusY: vr * 0.06 };
+            rt.FillEllipse(&spindle, gb);
+
+            let _ = fd.SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER);
+            let _ = fs.SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER);
+            draw_txt(
+                &now_playing.title,
+                fd,
+                D2D_RECT_F { left: cx - 340.0 * scale, top: cy + vr + 18.0 * scale, right: cx + 340.0 * scale, bottom: cy + vr + 52.0 * scale },
+                wb,
+            );
+            draw_txt(
+                &now_playing.artist,
+                fs,
+                D2D_RECT_F { left: cx - 300.0 * scale, top: cy + vr + 50.0 * scale, right: cx + 300.0 * scale, bottom: cy + vr + 76.0 * scale },
+                db,
+            );
+        }
+    }
+
+    // ── 9. Real-Time Audio Visualizer (Bars or MirrorCenter) ──
     if wg.show_audio_bars && audio.level > 0.005 {
         if let Ok(ref ab) = &accent {
             let total_w = (w * 0.60).min(900.0 * scale);

@@ -262,22 +262,23 @@
   }
 
   .toolbar {
-    height: 62px;
+    height: 60px;
     flex-shrink: 0;
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding: 0 22px;
+    gap: 8px;
+    padding: 0 16px;
     background: rgba(11, 12, 17, 0.56);
     backdrop-filter: blur(28px) saturate(160%);
     border-bottom: 1px solid var(--hairline);
+    overflow: hidden;
   }
 
   .search-wrap {
     position: relative;
     flex: 1;
-    min-width: 130px;
-    max-width: 240px;
+    min-width: 110px;
+    max-width: 190px;
   }
   .search-wrap svg {
     position: absolute;
@@ -321,7 +322,7 @@
   }
   .seg button {
     height: 26px;
-    padding: 0 9.5px;
+    padding: 0 8.5px;
     border: none;
     border-radius: 99px;
     background: transparent;
@@ -653,6 +654,7 @@
     position: relative;
     width: 100%;
     aspect-ratio: 16 / 10;
+    flex-shrink: 0;
     border-radius: 14px;
     overflow: hidden;
     border: 1px solid var(--hairline-strong);
@@ -682,6 +684,7 @@
     border: 1px solid var(--hairline);
     border-radius: 13px;
     padding: 12px;
+    flex-shrink: 0;
     display: flex;
     flex-direction: column;
     gap: 11px;
@@ -987,6 +990,86 @@
     color: var(--text-3);
   }
   .empty h3 { color: var(--text); font-size: 16px; margin-bottom: 6px; }
+
+  /* ── VISUAL DRAG & DROP WIDGET CANVAS ── */
+  .widget-canvas {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    max-height: 330px;
+    border-radius: 16px;
+    overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.14);
+    background:
+      radial-gradient(500px 260px at 78% 18%, rgba(241,100,42,0.20), transparent 70%),
+      radial-gradient(460px 260px at 22% 82%, rgba(56,180,255,0.16), transparent 70%),
+      linear-gradient(135deg, #0f121b, #090a10);
+    margin-bottom: 16px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 14px 36px rgba(0,0,0,0.45);
+  }
+  .wc-item {
+    position: absolute;
+    padding: 7px 12px;
+    border-radius: 10px;
+    background: rgba(14, 16, 24, 0.78);
+    backdrop-filter: blur(14px);
+    border: 1px solid rgba(255,255,255,0.22);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: grab;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.42);
+    user-select: none;
+    white-space: nowrap;
+    transition: border-color 0.14s var(--ease);
+  }
+  .wc-item:hover { border-color: var(--accent); }
+  .wc-item:active { cursor: grabbing; border-color: #ff8e58; }
+
+  /* ── TRY 60S BANNER ── */
+  .try-banner {
+    display: none;
+    position: fixed;
+    left: 50%;
+    top: 14px;
+    transform: translateX(-50%);
+    z-index: 120;
+    padding: 8px 16px;
+    border-radius: 99px;
+    background: rgba(18, 20, 28, 0.94);
+    backdrop-filter: blur(22px);
+    border: 1px solid var(--accent);
+    box-shadow: 0 12px 32px rgba(0,0,0,0.6), 0 0 24px rgba(241,100,42,0.28);
+    align-items: center;
+    gap: 12px;
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+  .try-banner.show { display: flex; }
+
+  /* ── MODAL (Add Web URL) ── */
+  .modal-bg {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 130;
+    background: rgba(0,0,0,0.58);
+    backdrop-filter: blur(14px);
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-bg.show { display: flex; }
+  .modal-card {
+    width: 440px;
+    background: #141720;
+    border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 18px;
+    padding: 22px;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.65);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
 </style>
 </head>
 <body>
@@ -997,7 +1080,7 @@
       <img id="brandLogo" alt="RustWall" />
       <div>
         <div class="brand-title">RustWall</div>
-        <div class="brand-sub" id="brandVer">Studio v1.1</div>
+        <div class="brand-sub" id="brandVer">Studio v2.0</div>
       </div>
     </div>
 
@@ -1011,6 +1094,10 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 7.2H22l-6 4.4 2.3 7.2L12 16.4 5.7 20.8 8 13.6 2 9.2h7.6z"/></svg>
       Live Shaders
       <span class="nav-badge" id="countShaders">8</span>
+    </button>
+    <button class="nav-item" data-tab="discover">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+      Discover Online
     </button>
     <button class="nav-item" data-tab="local">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M10 9l5 3-5 3z"/></svg>
@@ -1072,6 +1159,8 @@
         <button data-filter="video">Videos</button>
         <button data-filter="image">Images</button>
         <button data-filter="gif">GIFs</button>
+        <button data-filter="web">Web</button>
+        <button data-filter="app">Apps</button>
       </div>
 
       <div class="toolbar-right">
@@ -1084,9 +1173,12 @@
         <button class="icon-pill" id="nextQuickBtn" title="Next Wallpaper">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
         </button>
-        <button class="btn-primary" id="addMediaBtn">
+        <button class="icon-pill" id="webUrlBtn" title="Add Web / HTML URL Wallpaper">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+        </button>
+        <button class="btn-primary" id="addMediaBtn" style="padding:0 13px">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-          Add Media
+          Add
         </button>
       </div>
     </header>
@@ -1102,6 +1194,25 @@
   <div class="drop-box">
     <h2>Drop Media to Add Wallpaper</h2>
     <p>MP4 · MKV · MOV · WebM · GIF · PNG · JPG · WebP</p>
+  </div>
+</div>
+
+<div class="try-banner" id="tryBanner">
+  <span id="tryText">Previewing — 60s left</span>
+  <button class="btn-primary" style="height:26px;padding:0 12px;font-size:11.5px" id="tryKeepBtn">Keep</button>
+  <button class="glass-btn" style="height:26px;padding:0 12px;font-size:11.5px" id="tryRevertBtn">Revert</button>
+</div>
+
+<div class="modal-bg" id="webModal">
+  <div class="modal-card">
+    <div style="font-size:17px;font-weight:700">Add Web / HTML Wallpaper</div>
+    <div style="font-size:12px;color:var(--text-2)">Paste any interactive HTML5/WebGL URL or local page. Uses 0 MB RAM when another wallpaper is active!</div>
+    <input class="search-input" id="webUrlInput" style="padding:0 12px;max-width:none" placeholder="https://example.com/shader.html"/>
+    <input class="search-input" id="webTitleInput" style="padding:0 12px;max-width:none" placeholder="Title (optional)"/>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px">
+      <button class="glass-btn" id="webCancelBtn">Cancel</button>
+      <button class="btn-primary" id="webAddBtn">Add &amp; Apply</button>
+    </div>
   </div>
 </div>
 
@@ -1147,6 +1258,8 @@ function itemDesc(item) {
   const k = kindTag(item);
   if (k === 'video') return 'Hardware-decoded video via Windows Media Foundation';
   if (k === 'gif') return 'Animated GIF rendered smoothly on D3D11';
+  if (k === 'web') return 'Interactive HTML/WebGL wallpaper (lazy WebView2 — 0 MB when unused)';
+  if (k === 'app') return 'Embedded Windows .exe application running behind desktop icons';
   return 'High-resolution image with optional Ken Burns pan & zoom';
 }
 
@@ -1177,6 +1290,16 @@ let LAST_UPDATE = null;
 let UPDATE_CHECKING = false;
 let UPDATE_MSG = '';
 let UPDATE_OK = true;
+let DISCOVER_ITEMS = [];
+let DISCOVER_SOURCE = 'wallhaven';
+let DISCOVER_QUERY = '';
+let DISCOVER_SORT = 'top';
+let DISCOVER_CAT = 'all';
+let DISCOVER_LOADING = false;
+let DISCOVER_ERR = '';
+let TRY_PREV_ID = null;
+let TRY_SECONDS = 0;
+let TRY_TIMER = null;
 
 // Called by Rust backend
 window.__RUSTWALL_INIT__ = function(data) {
@@ -1214,6 +1337,18 @@ window.__RUSTWALL_UPDATE_STATUS__ = function(res) {
   UPDATE_MSG = res.message || '';
   toast(UPDATE_MSG);
   if (CURRENT_TAB === 'about') render();
+};
+
+window.__RUSTWALL_DISCOVER__ = function(res) {
+  DISCOVER_LOADING = false;
+  if (res.ok) {
+    DISCOVER_ITEMS = res.items || [];
+    DISCOVER_ERR = '';
+  } else {
+    DISCOVER_ITEMS = [];
+    DISCOVER_ERR = res.error || 'Could not load catalog';
+  }
+  if (CURRENT_TAB === 'discover') render();
 };
 
 window.__RUSTWALL_THUMB__ = function(id, url) {
@@ -1477,6 +1612,8 @@ function render() {
   if (['all', 'shaders', 'local'].includes(CURRENT_TAB)) {
     renderGallery(content);
     renderInspector();
+  } else if (CURRENT_TAB === 'discover') {
+    renderDiscover(content);
   } else if (CURRENT_TAB === 'widgets') {
     renderWidgets(content);
   } else if (CURRENT_TAB === 'displays') {
@@ -1510,7 +1647,8 @@ function renderGallery(root) {
       <section class="hero">
         ${meta
           ? `<canvas id="heroCanvas" width="760" height="240" style="filter:${itemFilterStyle()}"></canvas>`
-          : (thumb ? `<img class="hero-bg" src="${thumb}" style="filter:${itemFilterStyle()}" />` : '')}
+          : (thumb ? `<img class="hero-bg" src="${thumb}" style="filter:${itemFilterStyle()}" />`
+                   : `<div style="position:absolute;inset:0;background:radial-gradient(620px 300px at 82% 40%,rgba(241,100,42,0.34),transparent 65%),radial-gradient(480px 260px at 50% 90%,rgba(56,145,255,0.22),transparent 70%),linear-gradient(135deg,#131622,#0b0c12)"></div>`)}
         <div class="hero-body">
           <div class="hero-eyebrow">● Now Playing on Desktop</div>
           <div class="hero-title">${escapeHtml(activeItem.name)}</div>
@@ -1560,7 +1698,7 @@ function renderGallery(root) {
               ? `<canvas class="shader-thumb" data-key="${meta.key}" width="260" height="162"></canvas>`
               : (thumb
                   ? `<img data-thumb="${escapeAttr(item.id)}" src="${thumb}" alt="" />`
-                  : `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#1b1e2a,#101219);color:rgba(255,255,255,0.45);font-size:11px;font-weight:700;letter-spacing:0.08em">${label}</div>`
+                  : `<div style="width:100%;height:100%;display:flex;flex-direction:column;gap:6px;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 35%,rgba(241,100,42,0.28),#11141d 76%);color:rgba(255,255,255,0.85);font-size:10.5px;font-weight:700;letter-spacing:0.08em"><svg width="22" height="22" viewBox="0 0 24 24" fill="rgba(241,100,42,0.92)"><polygon points="6 4 20 12 6 20 6 4"/></svg>${label}</div>`
                 )}
             <span class="card-pill">${label}</span>
             ${isAct ? `<span class="card-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>` : ''}
@@ -1632,7 +1770,7 @@ function renderInspector() {
       ${meta
         ? `<canvas id="inspCanvas" width="320" height="200" style="filter:${itemFilterStyle()}"></canvas>`
         : (thumb ? `<img data-thumb="${escapeAttr(item.id)}" src="${thumb}" style="filter:${itemFilterStyle()}" />`
-                 : `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:var(--text-3);font-weight:700">${k.toUpperCase()}</div>`)}
+                 : `<div style="width:100%;height:100%;display:flex;flex-direction:column;gap:8px;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 40%,rgba(241,100,42,0.28),#11131b 75%);color:#fff;font-weight:700;letter-spacing:0.08em;font-size:11.5px"><svg width="30" height="30" viewBox="0 0 24 24" fill="rgba(241,100,42,0.92)"><polygon points="6 4 20 12 6 20 6 4"/></svg>${k.toUpperCase()}</div>`)}
     </div>
 
     <div>
@@ -1640,9 +1778,12 @@ function renderInspector() {
       <div class="insp-desc">${escapeHtml(itemDesc(item))}</div>
     </div>
 
-    <button class="btn-primary" style="width:100%;height:36px" id="inspApplyBtn">
-      ${isAct ? 'Active on Desktop ✓' : 'Apply to Desktop'}
-    </button>
+    <div style="display:flex;gap:8px">
+      <button class="btn-primary" style="flex:1;height:36px" id="inspApplyBtn">
+        ${isAct ? 'Active on Desktop ✓' : 'Apply to Desktop'}
+      </button>
+      ${!isAct ? `<button class="glass-btn" style="height:36px;padding:0 13px;white-space:nowrap" id="inspTryBtn">Try 60s</button>` : ''}
+    </div>
 
     <div class="insp-group">
       <div class="insp-group-title">
@@ -1684,7 +1825,9 @@ function renderInspector() {
   const ic = document.getElementById('inspCanvas');
   if (ic && meta) registerCanvas(ic, meta.key, true);
 
-  document.getElementById('inspApplyBtn').onclick = () => applyWallpaper(item.id);
+  document.getElementById('inspApplyBtn').onclick = () => { stopTryTimer(true); applyWallpaper(item.id); };
+  const tb = document.getElementById('inspTryBtn');
+  if (tb) tb.onclick = () => startTry60s(item.id);
   document.getElementById('resetColorBtn').onclick = () => {
     v.brightness = 1.0; v.contrast = 1.05; v.saturation = 1.1; v.hue_shift = 0.0; v.speed = 1.0;
     syncConfig(true); render(); toast('Color grading reset');
@@ -1725,6 +1868,74 @@ function renderInspector() {
   });
 }
 
+function renderDiscover(root) {
+  if (!DISCOVER_LOADING && DISCOVER_ITEMS.length === 0 && !DISCOVER_ERR) {
+    DISCOVER_LOADING = true;
+    post('discover_search', { source: DISCOVER_SOURCE, query: DISCOVER_QUERY, sort: DISCOVER_SORT, category: DISCOVER_CAT });
+  }
+  root.innerHTML = `
+    <div class="page-header">
+      <div class="page-title">Discover Free Wallpapers</div>
+      <div class="page-sub">Browse Wallhaven HD/4K and NASA Space photography — 1-click download &amp; apply!</div>
+    </div>
+    <div class="settings-group" style="padding:14px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+      <div class="seg">
+        <button class="${DISCOVER_SOURCE==='wallhaven'?'active':''}" data-dsrc="wallhaven">Wallhaven</button>
+        <button class="${DISCOVER_SOURCE==='nasa'?'active':''}" data-dsrc="nasa">NASA APOD</button>
+      </div>
+      ${DISCOVER_SOURCE==='wallhaven' ? `
+        <input class="search-input" id="discSearch" style="max-width:220px;padding:0 12px" placeholder="Search cyberpunk, nature…" value="${escapeAttr(DISCOVER_QUERY)}"/>
+        <div class="seg">
+          ${[['top','Top'],['latest','Latest'],['favorites','Fav'],['random','Random']].map(([k,l])=>
+            `<button class="${DISCOVER_SORT===k?'active':''}" data-dsort="${k}">${l}</button>`
+          ).join('')}
+        </div>
+        <div class="seg">
+          ${[['all','All'],['general','General'],['anime','Anime']].map(([k,l])=>
+            `<button class="${DISCOVER_CAT===k?'active':''}" data-dcat="${k}">${l}</button>`
+          ).join('')}
+        </div>
+      ` : ''}
+      <button class="btn-primary" id="discGoBtn" style="margin-left:auto">${DISCOVER_LOADING ? 'Loading…' : 'Refresh'}</button>
+    </div>
+
+    ${DISCOVER_ERR ? `<div class="empty"><h3>Could not reach catalog</h3><p>${escapeHtml(DISCOVER_ERR)}</p></div>`
+      : DISCOVER_LOADING && DISCOVER_ITEMS.length === 0 ? `<div class="empty"><h3>Fetching fresh wallpapers…</h3></div>`
+      : `<div class="grid">
+          ${DISCOVER_ITEMS.map((it, idx) => `
+            <article class="card" data-didx="${idx}">
+              <div class="card-thumb">
+                <img src="${escapeAttr(it.thumb_url)}" loading="lazy" alt=""/>
+                <span class="card-pill">${escapeHtml(it.resolution)}</span>
+              </div>
+              <div class="card-info">
+                <div class="card-name">${escapeHtml(it.title)}</div>
+                <div class="card-sub">${escapeHtml(it.source)} · Click to download &amp; apply</div>
+              </div>
+            </article>
+          `).join('')}
+        </div>`}
+  `;
+  const runSearch = () => {
+    const inp = document.getElementById('discSearch');
+    if (inp) DISCOVER_QUERY = inp.value.trim();
+    DISCOVER_LOADING = true;
+    renderDiscover(root);
+    post('discover_search', { source: DISCOVER_SOURCE, query: DISCOVER_QUERY, sort: DISCOVER_SORT, category: DISCOVER_CAT });
+  };
+  root.querySelectorAll('[data-dsrc]').forEach(b => b.onclick = () => { DISCOVER_SOURCE = b.dataset.dsrc; DISCOVER_ITEMS = []; DISCOVER_ERR = ''; runSearch(); });
+  root.querySelectorAll('[data-dsort]').forEach(b => b.onclick = () => { DISCOVER_SORT = b.dataset.dsort; runSearch(); });
+  root.querySelectorAll('[data-dcat]').forEach(b => b.onclick = () => { DISCOVER_CAT = b.dataset.dcat; runSearch(); });
+  const go = document.getElementById('discGoBtn'); if (go) go.onclick = runSearch;
+  const ds = document.getElementById('discSearch'); if (ds) ds.onkeydown = e => { if (e.key === 'Enter') runSearch(); };
+  root.querySelectorAll('[data-didx]').forEach(c => c.onclick = () => {
+    const item = DISCOVER_ITEMS[parseInt(c.dataset.didx)];
+    if (!item) return;
+    toast('Downloading ' + item.title + '…');
+    post('discover_download', { item });
+  });
+}
+
 function posChips(attr, cur, includeCenter = false) {
   const list = includeCenter
     ? ['TopLeft','TopRight','BottomLeft','BottomRight','Center']
@@ -1737,21 +1948,50 @@ function posChips(attr, cur, includeCenter = false) {
 function renderWidgets(root) {
   const wg = STATE.cfg.widgets;
   const rgbHex = '#' + wg.audio_bar_color.map(c => Math.round(c * 255).toString(16).padStart(2, '0')).join('');
+  const cp = wg.custom_positions || {};
+  const defaultPct = (pos) => {
+    if (pos === 'TopLeft') return [0.03, 0.05];
+    if (pos === 'TopRight') return [0.74, 0.05];
+    if (pos === 'BottomLeft') return [0.03, 0.72];
+    if (pos === 'BottomRight') return [0.74, 0.72];
+    return [0.40, 0.36];
+  };
+  const dragDefs = [
+    ['clock', 'Digital Clock', wg.show_clock, wg.clock_position],
+    ['analog', 'Analog Dial', wg.show_analog_clock, wg.analog_position],
+    ['stats', 'CPU / RAM', wg.show_system_stats, wg.stats_position],
+    ['battery', 'Battery', wg.show_battery, wg.battery_position],
+    ['calendar', 'Calendar', wg.show_calendar, wg.calendar_position],
+    ['now_playing', 'Now Playing', wg.show_now_playing, wg.now_playing_position],
+    ['weather', 'Weather', wg.show_weather, wg.weather_position],
+  ].filter(d => d[2]);
+
   root.innerHTML = `
-    <div class="page-header">
-      <div class="page-title">Desktop Widgets</div>
-      <div class="page-sub">7 Wallpaper-Engine-grade Direct2D/DirectWrite overlays with near-zero RAM overhead.</div>
+    <div class="page-header" style="display:flex;justify-content:space-between;align-items:flex-end">
+      <div>
+        <div class="page-title">Desktop Widgets &amp; Layout Studio</div>
+        <div class="page-sub">Drag any widget freely on the desktop canvas below — updates live on your desktop!</div>
+      </div>
+      <button class="glass-btn" id="resetPosBtn">Reset Positions</button>
+    </div>
+
+    <div class="widget-canvas" id="widgetCanvas">
+      ${dragDefs.map(([key, label, , fallback]) => {
+        const p = cp[key] || defaultPct(fallback);
+        return `<div class="wc-item" data-wkey="${key}" style="left:${(p[0]*100).toFixed(1)}%;top:${(p[1]*100).toFixed(1)}%">⋮⋮ ${label}</div>`;
+      }).join('')}
+      ${dragDefs.length === 0 ? `<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--text-3);font-size:12.5px">Enable any widget below to drag &amp; place it freely</div>` : ''}
     </div>
 
     <div class="settings-group">
       <div class="settings-row">
-        <div><div class="label">Digital Clock</div><div class="desc">Minimal, frosted Glass Card, or Neon Glow clock</div></div>
+        <div><div class="label">Digital Clock</div><div class="desc">Minimal, Glass Card, Neon Glow, or Retro Nixie Tube</div></div>
         <label class="switch"><input type="checkbox" data-wg="show_clock" ${wg.show_clock ? 'checked' : ''}/><span class="track"></span></label>
       </div>
       <div class="settings-row">
         <div class="label">Clock Style</div>
         <div class="seg">
-          ${[['Minimal','Minimal'],['GlassCard','Glass Card'],['NeonGlow','Neon Glow']].map(([k,l]) =>
+          ${[['Minimal','Minimal'],['GlassCard','Glass'],['NeonGlow','Neon'],['NixieTube','Nixie Tube']].map(([k,l]) =>
             `<button class="${wg.clock_style === k ? 'active' : ''}" data-cstyle="${k}">${l}</button>`
           ).join('')}
         </div>
@@ -1851,6 +2091,24 @@ function renderWidgets(root) {
         </div>
       </div>
       <div class="settings-row">
+        <div><div class="label">Live Weather Card (Free Open-Meteo)</div><div class="desc">No API key required — updates every 15 minutes</div></div>
+        <div style="display:flex;gap:10px;align-items:center">
+          <input class="search-input" id="weatherCity" style="width:160px;padding:0 12px" placeholder="City name…" value="${escapeAttr(wg.weather_city || 'New Delhi')}"/>
+          <label class="switch"><input type="checkbox" data-wg="show_weather" ${wg.show_weather ? 'checked' : ''}/><span class="track"></span></label>
+        </div>
+      </div>
+      <div class="settings-row">
+        <div><div class="label">Fullscreen Music Mode (Spinning Vinyl)</div><div class="desc">Centered rotating vinyl record, aura &amp; live track info when music plays</div></div>
+        <label class="switch"><input type="checkbox" data-wg="music_mode" ${wg.music_mode ? 'checked' : ''}/><span class="track"></span></label>
+      </div>
+      <div class="settings-row">
+        <div style="width:220px"><div class="label">Widget Scale</div></div>
+        <div style="display:flex;align-items:center;gap:12px;flex:1;max-width:300px">
+          <input type="range" id="wgScale" min="0.6" max="1.6" step="0.05" value="${wg.widget_scale || 1.0}"/>
+          <span id="wgScaleVal" style="width:42px;text-align:right;font-weight:600">${(wg.widget_scale || 1.0).toFixed(2)}×</span>
+        </div>
+      </div>
+      <div class="settings-row">
         <div style="width:220px"><div class="label">Widget Opacity</div></div>
         <div style="display:flex;align-items:center;gap:12px;flex:1;max-width:300px">
           <input type="range" id="wgOpacity" min="0.2" max="1" step="0.02" value="${wg.widget_opacity}"/>
@@ -1883,6 +2141,47 @@ function renderWidgets(root) {
 
   const gn = document.getElementById('greetName');
   gn.oninput = () => { wg.greeting_name = gn.value; syncConfig(false); };
+  const wc = document.getElementById('weatherCity');
+  if (wc) wc.onchange = () => { wg.weather_city = wc.value.trim() || 'New Delhi'; syncConfig(true); toast('Weather city updated'); };
+  const scInp = document.getElementById('wgScale');
+  if (scInp) {
+    paintSliderFill(scInp);
+    scInp.oninput = e => {
+      paintSliderFill(scInp);
+      wg.widget_scale = parseFloat(e.target.value);
+      document.getElementById('wgScaleVal').textContent = wg.widget_scale.toFixed(2) + '×';
+      syncConfig(false);
+    };
+  }
+  const rp = document.getElementById('resetPosBtn');
+  if (rp) rp.onclick = () => { wg.custom_positions = {}; syncConfig(true); renderWidgets(root); toast('Widget positions reset'); };
+
+  // Wire smooth drag-and-drop on Visual Widget Canvas!
+  const canvas = document.getElementById('widgetCanvas');
+  if (canvas) {
+    let dragging = null;
+    canvas.querySelectorAll('.wc-item').forEach(el => {
+      el.addEventListener('mousedown', e => {
+        e.preventDefault();
+        const crect = canvas.getBoundingClientRect();
+        const erect = el.getBoundingClientRect();
+        dragging = { el, key: el.dataset.wkey, ox: e.clientX - erect.left, oy: e.clientY - erect.top, cw: crect.width, ch: crect.height, ew: erect.width, eh: erect.height, cl: crect.left, ct: crect.top };
+      });
+    });
+    window.onmousemove = e => {
+      if (!dragging) return;
+      const nx = Math.max(0, Math.min(1, (e.clientX - dragging.cl - dragging.ox) / Math.max(1, dragging.cw - dragging.ew)));
+      const ny = Math.max(0, Math.min(1, (e.clientY - dragging.ct - dragging.oy) / Math.max(1, dragging.ch - dragging.eh)));
+      dragging.el.style.left = (nx * 100).toFixed(1) + '%';
+      dragging.el.style.top = (ny * 100).toFixed(1) + '%';
+      wg.custom_positions = wg.custom_positions || {};
+      wg.custom_positions[dragging.key] = [nx, ny];
+      syncConfig(false);
+    };
+    window.onmouseup = () => {
+      if (dragging) { dragging = null; syncConfig(true); }
+    };
+  }
 
   const applyHex = (hex) => {
     const r = parseInt(hex.slice(1,3), 16) / 255;
@@ -1984,9 +2283,32 @@ function renderPlaylists(root) {
         <button class="btn-primary" onclick="nextWallpaper()">Rotate Now</button>
       </div>
     </div>
+
+    <div class="page-header" style="margin-top:22px"><div class="section-title">Time-of-Day Schedule</div><div class="page-sub">Automatically switch wallpapers for Morning, Afternoon, Evening &amp; Night.</div></div>
+    <div class="settings-group">
+      <div class="settings-row">
+        <div><div class="label">Enable Time-of-Day Rules</div><div class="desc">Overrides timer rotation when enabled</div></div>
+        <label class="switch"><input type="checkbox" id="todEnable" ${(STATE.cfg.time_of_day||{}).enabled ? 'checked' : ''}/><span class="track"></span></label>
+      </div>
+      ${[['morning','Morning (06–12)'],['afternoon','Afternoon (12–17)'],['evening','Evening (17–21)'],['night','Night (21–06)']].map(([k,lbl]) => {
+        const cur = (STATE.cfg.time_of_day||{})[k] || '';
+        return `<div class="settings-row"><div class="label">${lbl}</div>
+          <select class="apple-select" data-tod="${k}">
+            <option value="">(Keep current)</option>
+            ${STATE.cfg.library.map(w => `<option value="${escapeAttr(w.id)}" ${w.id===cur?'selected':''}>${escapeHtml(w.name)}</option>`).join('')}
+          </select></div>`;
+      }).join('')}
+    </div>
   `;
   document.getElementById('plEnable').onchange = e => { pl.enabled = e.target.checked; syncConfig(true); };
   document.getElementById('plShuffle').onchange = e => { pl.shuffle = e.target.checked; syncConfig(true); };
+  document.getElementById('todEnable').onchange = e => { STATE.cfg.time_of_day = STATE.cfg.time_of_day || {}; STATE.cfg.time_of_day.enabled = e.target.checked; syncConfig(true); };
+  root.querySelectorAll('select[data-tod]').forEach(sel => sel.onchange = () => {
+    STATE.cfg.time_of_day = STATE.cfg.time_of_day || {};
+    STATE.cfg.time_of_day[sel.dataset.tod] = sel.value;
+    syncConfig(true);
+    toast('Saved ' + sel.dataset.tod + ' wallpaper');
+  });
   root.querySelectorAll('button[data-int]').forEach(b => {
     b.onclick = () => { pl.interval_minutes = parseInt(b.dataset.int); syncConfig(true); renderPlaylists(root); };
   });
@@ -2199,6 +2521,49 @@ document.querySelectorAll('#filterSeg button').forEach(b => {
 document.getElementById('searchInput').oninput = e => {
   SEARCH_TEXT = e.target.value.trim().toLowerCase();
   render();
+};
+function startTry60s(id) {
+  if (TRY_PREV_ID === null) TRY_PREV_ID = STATE.cfg.active_wallpaper;
+  TRY_SECONDS = 60;
+  applyWallpaper(id);
+  clearInterval(TRY_TIMER);
+  const b = document.getElementById('tryBanner');
+  b.classList.add('show');
+  document.getElementById('tryText').textContent = `Previewing — ${TRY_SECONDS}s left`;
+  TRY_TIMER = setInterval(() => {
+    TRY_SECONDS -= 1;
+    if (TRY_SECONDS <= 0) {
+      const prev = TRY_PREV_ID;
+      stopTryTimer(false);
+      if (prev) { applyWallpaper(prev); toast('Reverted to previous wallpaper'); }
+    } else {
+      document.getElementById('tryText').textContent = `Previewing — ${TRY_SECONDS}s left`;
+    }
+  }, 1000);
+}
+function stopTryTimer(kept) {
+  clearInterval(TRY_TIMER);
+  TRY_TIMER = null;
+  document.getElementById('tryBanner').classList.remove('show');
+  if (kept) TRY_PREV_ID = null;
+}
+
+document.getElementById('tryKeepBtn').onclick = () => { stopTryTimer(true); toast('Kept wallpaper!'); };
+document.getElementById('tryRevertBtn').onclick = () => {
+  const prev = TRY_PREV_ID;
+  stopTryTimer(true);
+  if (prev) { applyWallpaper(prev); toast('Reverted!'); }
+};
+document.getElementById('webUrlBtn').onclick = () => document.getElementById('webModal').classList.add('show');
+document.getElementById('webCancelBtn').onclick = () => document.getElementById('webModal').classList.remove('show');
+document.getElementById('webAddBtn').onclick = () => {
+  const url = document.getElementById('webUrlInput').value.trim();
+  const title = document.getElementById('webTitleInput').value.trim();
+  if (!url) { toast('Paste a valid URL first'); return; }
+  document.getElementById('webModal').classList.remove('show');
+  document.getElementById('webUrlInput').value = '';
+  document.getElementById('webTitleInput').value = '';
+  post('add_web_url', { url, title });
 };
 document.getElementById('addMediaBtn').onclick = () => post('pick_files');
 document.getElementById('pauseQuickBtn').onclick = togglePause;

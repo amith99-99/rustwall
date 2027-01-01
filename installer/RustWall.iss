@@ -3,7 +3,7 @@
 ; Add/Remove Programs uninstaller, custom Rust logo icon, and optional Autostart.
 
 #define AppName "RustWall"
-#define AppVersion "1.1.2"
+#define AppVersion "2.0.0"
 #define AppPublisher "RustWall Open Source"
 #define AppExeName "RustWall.exe"
 

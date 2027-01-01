@@ -6,6 +6,7 @@
 //! (1-4 FPS for clocks/stats/calendar, ~28 FPS when live audio visualizer is active).
 
 use crate::config::AppConfig;
+use crate::discover::WeatherInfo;
 use crate::engine::audio::AudioSnapshot;
 use crate::engine::d3d_renderer::{self, WidgetFonts};
 use crate::engine::media_info::NowPlaying;
@@ -58,6 +59,8 @@ pub fn any_widget_enabled(cfg: &AppConfig) -> bool {
         || wg.show_calendar
         || wg.show_now_playing
         || wg.show_greeting
+        || wg.show_weather
+        || wg.music_mode
         || wg.show_audio_bars
 }
 
@@ -194,15 +197,18 @@ impl WidgetOverlay {
         audio: &AudioSnapshot,
         stats: &SysStats,
         now_playing: &NowPlaying,
+        weather: &WeatherInfo,
         force: bool,
     ) {
         // Smart CPU-friendly refresh interval
-        let min_interval = if cfg.widgets.show_audio_bars && audio.level > 0.005 {
-            Duration::from_millis(33) // ~30 FPS for live music bars
+        let min_interval = if (cfg.widgets.show_audio_bars && audio.level > 0.005)
+            || (cfg.widgets.music_mode && now_playing.playing)
+        {
+            Duration::from_millis(33) // ~30 FPS for live music bars / spinning vinyl
         } else if cfg.widgets.show_analog_clock || cfg.widgets.show_seconds {
             Duration::from_millis(200) // ~5 FPS smooth second hand
         } else {
-            Duration::from_millis(1000) // 1 FPS for clock/stats/calendar/battery/media
+            Duration::from_millis(1000) // 1 FPS for clock/stats/calendar/battery/media/weather
         };
         if !force && self.last_draw.elapsed() < min_interval {
             return;
@@ -250,6 +256,7 @@ impl WidgetOverlay {
                 audio,
                 stats,
                 now_playing,
+                weather,
             );
             let end_res = rt.EndDraw(None, None);
 

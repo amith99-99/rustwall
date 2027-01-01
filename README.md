@@ -9,12 +9,23 @@ Built for **near-zero RAM overhead**, **smooth 60 FPS GPU rendering**, and **uni
 ## Download & Install (Windows 10/11)
 
 Grab the latest release from [GitHub Releases](https://github.com/amith99-99/rustwall/releases/latest):
-- **`RustWall-Setup-v1.1.2.exe`** — Recommended installer (Start Menu, Desktop shortcut, optional Start with Windows, clean uninstaller)
+- **`RustWall-Setup-v2.0.0.exe`** — Recommended installer (Start Menu, Desktop shortcut, optional Start with Windows, clean uninstaller)
 - **`RustWall.exe`** — Standalone portable executable
 
 ---
 
-## What's New in v1.1.2
+## What's New in v2.0.0
+- **Discover Online Catalog** *(Wallhaven HD/4K + NASA APOD, zero API key!)* — Search, filter, and 1-click download & apply free wallpapers right inside Studio.
+- **Visual Drag-and-Drop Widget Layout Studio** — Drag Clock, Analog Dial, System Stats, Battery, Calendar, Now Playing, and Weather freely anywhere on a live 16:9 desktop canvas with custom **Widget Scale (`0.6×–1.6×`)**!
+- **New Widgets & Styles**:
+  - **Live Weather Glass Card** *(free Open-Meteo API, zero key!)*
+  - **Retro Nixie Tube Clock** style (warm glowing amber digits!)
+  - **Fullscreen Music Mode** (spinning vinyl record centerpiece + live audio aura + track info!)
+- **Try for 60s Preview Mode** — Test any wallpaper temporarily with a live countdown banner (`Keep` / `Revert`).
+- **Time-of-Day Auto-Rotation** — Pick different wallpapers for Morning (06–12), Afternoon (12–17), Evening (17–21), and Night (21–06).
+- **Web / HTML Wallpapers** (`URL` or `.html` — lazy WebView2 process, `0 MB` when unused!) & **App / `.exe` Wallpapers** (embed any Windows app behind desktop icons!).
+
+## Previously in v1.1.2
 - **Windows App Installer (`RustWall-Setup-v1.1.0.exe`)**: Proper Windows installer with Start Menu & Desktop shortcuts, optional Start with Windows, clean Add/Remove Programs uninstaller, and custom Rust gear logo.
 - **GitHub Releases Auto-Updater** *(native Windows `WinHTTP` — 0 extra bloat!)*: Enter your `owner/repo` in **Updates & About**, auto-check on startup, view release notes, and one-click Download & Install.
 - **7 Pro Desktop Widgets** *(Direct2D/DirectWrite)*:

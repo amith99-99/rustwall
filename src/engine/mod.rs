@@ -1,3 +1,4 @@
+pub mod app_player;
 pub mod audio;
 pub mod d3d_renderer;
 pub mod image_loader;
@@ -5,9 +6,11 @@ pub mod media_info;
 pub mod shaders;
 pub mod sysmon;
 pub mod video_player;
+pub mod web_player;
 pub mod widget_overlay;
 
 use crate::config::{AppConfig, MonitorMode, WallpaperKind};
+use crate::discover::{self, WeatherInfo};
 use crate::ipc::{self, IpcCommand, DAEMON_MSG_CLASS};
 use crate::win::desktop::{self, DesktopHost};
 use crate::win::monitors::{self, MonitorInfo};
@@ -16,15 +19,18 @@ use crate::win::tray::{
     TrayIcon, ID_TRAY_AUTOSTART, ID_TRAY_EXIT, ID_TRAY_MUTE, ID_TRAY_NEXT, ID_TRAY_OPEN,
     ID_TRAY_PAUSE, WM_TRAYICON,
 };
+use app_player::AppWallpaper;
 use audio::AudioCapture;
 use d3d_renderer::D3DRenderer;
 use media_info::MediaPoller;
 use std::cell::RefCell;
 use std::collections::VecDeque;
 use std::path::Path;
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use sysmon::SysMonitor;
 use video_player::VideoPlayer;
+use web_player::WebWallpaper;
 use widget_overlay::WidgetOverlay;
 use windows::core::{w, PCWSTR};
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
@@ -88,6 +94,8 @@ struct MonitorSurface {
     hwnd: HWND,
     renderer: Option<D3DRenderer>,
     video: Option<VideoPlayer>,
+    web: Option<WebWallpaper>,
+    app: Option<AppWallpaper>,
     widget_overlay: Option<WidgetOverlay>,
     loaded_id: String,
     loaded_kind: Option<WallpaperKind>,
@@ -121,6 +129,8 @@ impl MonitorSurface {
                 hwnd,
                 renderer: None,
                 video: None,
+                web: None,
+                app: None,
                 widget_overlay: None,
                 loaded_id: String::new(),
                 loaded_kind: None,
@@ -128,8 +138,12 @@ impl MonitorSurface {
         }
     }
 
+    fn is_external(&self) -> bool {
+        self.video.is_some() || self.web.is_some() || self.app.is_some()
+    }
+
     fn sync_video_overlay(&mut self, cfg: &AppConfig) {
-        if self.video.is_some() && widget_overlay::any_widget_enabled(cfg) {
+        if self.is_external() && widget_overlay::any_widget_enabled(cfg) {
             if self.widget_overlay.is_none() {
                 match WidgetOverlay::new(&self.info, self.host) {
                     Ok(ov) => {
@@ -159,8 +173,10 @@ impl MonitorSurface {
             return;
         }
 
-        // Tear down previous video & overlay if switching away
+        // Tear down previous external media & overlay if switching away
         self.video = None;
+        self.web = None;
+        self.app = None;
         self.widget_overlay = None;
 
         match &item.kind {
@@ -215,6 +231,34 @@ impl MonitorSurface {
                 self.loaded_kind = Some(item.kind.clone());
                 self.sync_video_overlay(cfg);
             }
+            WallpaperKind::Web => {
+                self.renderer = None;
+                self.web = WebWallpaper::spawn(
+                    &item.path,
+                    self.hwnd,
+                    self.info.x,
+                    self.info.y,
+                    self.info.width,
+                    self.info.height,
+                )
+                .ok();
+                self.loaded_id = item.id.clone();
+                self.loaded_kind = Some(item.kind.clone());
+                self.sync_video_overlay(cfg);
+            }
+            WallpaperKind::App => {
+                self.renderer = None;
+                self.app = AppWallpaper::spawn(
+                    Path::new(&item.path),
+                    self.hwnd,
+                    self.info.width,
+                    self.info.height,
+                )
+                .ok();
+                self.loaded_id = item.id.clone();
+                self.loaded_kind = Some(item.kind.clone());
+                self.sync_video_overlay(cfg);
+            }
         }
         trim_working_set();
     }
@@ -240,6 +284,8 @@ impl Drop for MonitorSurface {
     fn drop(&mut self) {
         self.widget_overlay = None;
         self.video = None;
+        self.web = None;
+        self.app = None;
         self.renderer = None;
         unsafe {
             if !self.hwnd.0.is_null() {
@@ -438,11 +484,16 @@ pub fn run_daemon(open_ui_on_start: bool) {
         } else {
             None
         };
-        let mut media_poller: Option<MediaPoller> = if cfg.widgets.show_now_playing {
-            Some(MediaPoller::start())
-        } else {
-            None
-        };
+        let mut media_poller: Option<MediaPoller> =
+            if cfg.widgets.show_now_playing || cfg.widgets.music_mode {
+                Some(MediaPoller::start())
+            } else {
+                None
+            };
+        let weather_cache: Arc<Mutex<WeatherInfo>> = Arc::new(Mutex::new(WeatherInfo::default()));
+        let mut last_weather_fetch = Instant::now() - Duration::from_secs(10_000);
+        let mut last_weather_city = String::new();
+        let mut last_tod_slot = String::new();
         let mut sysmon = SysMonitor::new();
 
         let mut host = desktop::acquire_desktop_host().unwrap_or(DesktopHost {
@@ -546,9 +597,10 @@ pub fn run_daemon(open_ui_on_start: bool) {
                             audio = None;
                         }
                         // Start or stop SMTC Now Playing poller dynamically
-                        if cfg.widgets.show_now_playing && media_poller.is_none() {
+                        let want_smtc = cfg.widgets.show_now_playing || cfg.widgets.music_mode;
+                        if want_smtc && media_poller.is_none() {
                             media_poller = Some(MediaPoller::start());
-                        } else if !cfg.widgets.show_now_playing && media_poller.is_some() {
+                        } else if !want_smtc && media_poller.is_some() {
                             media_poller = None;
                         }
                         if cfg.monitor_mode != old_mode {
@@ -622,6 +674,46 @@ pub fn run_daemon(open_ui_on_start: bool) {
                 surfaces = rebuild_surfaces(&cfg, host);
             }
 
+            // Time-of-Day auto-rotation (Morning / Afternoon / Evening / Night)
+            if cfg.time_of_day.enabled {
+                let st = windows::Win32::System::SystemInformation::GetLocalTime();
+                let (slot, target_id) = match st.wHour {
+                    6..=11 => ("morning", &cfg.time_of_day.morning),
+                    12..=16 => ("afternoon", &cfg.time_of_day.afternoon),
+                    17..=20 => ("evening", &cfg.time_of_day.evening),
+                    _ => ("night", &cfg.time_of_day.night),
+                };
+                if slot != last_tod_slot && !target_id.is_empty() && cfg.find_item(target_id).is_some() {
+                    last_tod_slot = slot.to_string();
+                    if cfg.active_wallpaper != *target_id {
+                        cfg.active_wallpaper = target_id.clone();
+                        let _ = cfg.save();
+                        for s in &mut surfaces {
+                            s.apply_wallpaper(&cfg, false);
+                        }
+                        force_render_once = true;
+                    }
+                }
+            }
+
+            // Lazy Weather fetch (every 15 mins or when city changes, ONLY when widget is ON!)
+            if cfg.widgets.show_weather
+                && (last_weather_fetch.elapsed() >= Duration::from_secs(900)
+                    || last_weather_city != cfg.widgets.weather_city)
+            {
+                last_weather_fetch = Instant::now();
+                last_weather_city = cfg.widgets.weather_city.clone();
+                let city = cfg.widgets.weather_city.clone();
+                let wc = weather_cache.clone();
+                std::thread::spawn(move || {
+                    if let Ok(info) = discover::fetch_weather(&city) {
+                        if let Ok(mut g) = wc.lock() {
+                            *g = info;
+                        }
+                    }
+                });
+            }
+
             // Playlist auto-rotation
             if cfg.playlist.enabled && cfg.playlist.interval_minutes > 0 {
                 let interval = Duration::from_secs(cfg.playlist.interval_minutes as u64 * 60);
@@ -665,9 +757,8 @@ pub fn run_daemon(open_ui_on_start: bool) {
             let bypass_budget = force_render_once;
             force_render_once = false;
 
-            // When playing video wallpapers, Media Foundation handles smooth 60fps presentation on the GPU.
-            // Update our transparent Direct2D widget overlay (if any widget is enabled) with smart throttling!
-            if !surfaces.is_empty() && surfaces.iter().all(|s| s.video.is_some()) {
+            // When playing external wallpapers (Video / Web / App), update our transparent overlay cleanly!
+            if !surfaces.is_empty() && surfaces.iter().all(|s| s.is_external()) {
                 let has_overlay = surfaces.iter().any(|s| s.widget_overlay.is_some());
                 if has_overlay {
                     let audio_snap = audio.as_ref().map(|a| a.snapshot()).unwrap_or_default();
@@ -675,13 +766,16 @@ pub fn run_daemon(open_ui_on_start: bool) {
                         .as_ref()
                         .map(|m| m.snapshot())
                         .unwrap_or_default();
+                    let weather_snap = weather_cache.lock().map(|g| g.clone()).unwrap_or_default();
                     let sys_stats = sysmon.sample();
                     for s in &mut surfaces {
                         if let Some(ov) = &mut s.widget_overlay {
-                            ov.update(&cfg, &audio_snap, &sys_stats, &now_playing, bypass_budget);
+                            ov.update(&cfg, &audio_snap, &sys_stats, &now_playing, &weather_snap, bypass_budget);
                         }
                     }
-                    let sleep_ms = if cfg.widgets.show_audio_bars && audio_snap.level > 0.005 {
+                    let sleep_ms = if (cfg.widgets.show_audio_bars && audio_snap.level > 0.005)
+                        || (cfg.widgets.music_mode && now_playing.playing)
+                    {
                         28
                     } else if cfg.widgets.show_analog_clock || cfg.widgets.show_seconds {
                         120
@@ -739,14 +833,15 @@ pub fn run_daemon(open_ui_on_start: bool) {
                 .as_ref()
                 .map(|m| m.snapshot())
                 .unwrap_or_default();
+            let weather_snap = weather_cache.lock().map(|g| g.clone()).unwrap_or_default();
             let sys_stats = sysmon.sample();
             let _ = start_time;
 
             for s in &mut surfaces {
-                // Update transparent widget overlay on video monitors in mixed multi-monitor mode
-                if s.video.is_some() {
+                // Update transparent widget overlay on external monitors in mixed multi-monitor mode
+                if s.is_external() {
                     if let Some(ov) = &mut s.widget_overlay {
-                        ov.update(&cfg, &audio_snap, &sys_stats, &now_playing, bypass_budget);
+                        ov.update(&cfg, &audio_snap, &sys_stats, &now_playing, &weather_snap, bypass_budget);
                     }
                     continue;
                 }
@@ -767,6 +862,7 @@ pub fn run_daemon(open_ui_on_start: bool) {
                         &audio_snap,
                         &sys_stats,
                         &now_playing,
+                        &weather_snap,
                     );
                     if frame_count == 0 {
                         log_line(&format!("First frame rendered! preset={:?} res={}x{}", preset_idx, s.info.width, s.info.height));

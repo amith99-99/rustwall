@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod config;
+mod discover;
 mod engine;
 mod icon;
 mod ipc;
@@ -21,6 +22,16 @@ fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.iter().any(|a| a == "--version") {
         println!("RustWall {}", updater::CURRENT_VERSION);
+        return;
+    }
+    if let Some(pos) = args.iter().position(|a| a == "--web-wallpaper") {
+        let url = args.get(pos + 1).map(|s| s.as_str()).unwrap_or("about:blank");
+        let parent = args.get(pos + 2).and_then(|s| s.parse::<isize>().ok()).unwrap_or(0);
+        let x = args.get(pos + 3).and_then(|s| s.parse::<i32>().ok()).unwrap_or(0);
+        let y = args.get(pos + 4).and_then(|s| s.parse::<i32>().ok()).unwrap_or(0);
+        let w = args.get(pos + 5).and_then(|s| s.parse::<i32>().ok()).unwrap_or(1920);
+        let h = args.get(pos + 6).and_then(|s| s.parse::<i32>().ok()).unwrap_or(1080);
+        engine::web_player::run_web_wallpaper_child(url, parent, x, y, w, h);
         return;
     }
     if args.iter().any(|a| a == "--ui") {

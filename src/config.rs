@@ -114,6 +114,8 @@ pub enum WallpaperKind {
     Video,
     Image,
     Gif,
+    Web,
+    App,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -141,6 +143,8 @@ impl WallpaperItem {
             "mp4" | "mov" | "mkv" | "wmv" | "avi" | "m4v" | "webm" => WallpaperKind::Video,
             "gif" => WallpaperKind::Gif,
             "png" | "jpg" | "jpeg" | "bmp" | "webp" => WallpaperKind::Image,
+            "html" | "htm" => WallpaperKind::Web,
+            "exe" => WallpaperKind::App,
             _ => return None,
         };
         let name = path
@@ -153,6 +157,23 @@ impl WallpaperItem {
             name,
             kind,
             path: full,
+        })
+    }
+
+    pub fn from_url(url: &str, title: Option<&str>) -> Option<Self> {
+        let trimmed = url.trim();
+        if trimmed.is_empty() {
+            return None;
+        }
+        let name = title
+            .filter(|t| !t.trim().is_empty())
+            .map(|t| t.trim().to_string())
+            .unwrap_or_else(|| trimmed.replace("https://", "").replace("http://", ""));
+        Some(Self {
+            id: format!("web:{}", trimmed.to_lowercase()),
+            name,
+            kind: WallpaperKind::Web,
+            path: trimmed.to_string(),
         })
     }
 }
@@ -204,6 +225,7 @@ pub enum ClockStyle {
     Minimal,
     GlassCard,
     NeonGlow,
+    NixieTube,
 }
 
 impl Default for ClockStyle {
@@ -245,10 +267,16 @@ pub struct WidgetConfig {
     pub now_playing_position: CornerPosition,
     pub show_greeting: bool,
     pub greeting_name: String,
+    pub show_weather: bool,
+    pub weather_city: String,
+    pub weather_position: CornerPosition,
+    pub music_mode: bool,
     pub show_audio_bars: bool,
     pub audio_style: AudioVizStyle,
     pub audio_bar_color: [f32; 3],
     pub widget_opacity: f32,
+    pub widget_scale: f32,
+    pub custom_positions: HashMap<String, [f32; 2]>,
 }
 
 impl Default for WidgetConfig {
@@ -258,7 +286,7 @@ impl Default for WidgetConfig {
             clock_24h: false,
             show_date: true,
             show_seconds: false,
-            clock_style: ClockStyle::Minimal,
+            clock_style: ClockStyle::GlassCard,
             clock_position: CornerPosition::TopRight,
             show_analog_clock: false,
             analog_position: CornerPosition::BottomRight,
@@ -272,12 +300,28 @@ impl Default for WidgetConfig {
             now_playing_position: CornerPosition::BottomLeft,
             show_greeting: false,
             greeting_name: String::new(),
+            show_weather: false,
+            weather_city: "New Delhi".to_string(),
+            weather_position: CornerPosition::TopLeft,
+            music_mode: false,
             show_audio_bars: true,
             audio_style: AudioVizStyle::MirrorCenter,
-            audio_bar_color: [0.95, 0.39, 0.16], // Rust orange
+            audio_bar_color: [0.95, 0.39, 0.16],
             widget_opacity: 0.92,
+            widget_scale: 1.0,
+            custom_positions: HashMap::new(),
         }
     }
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct TimeOfDayConfig {
+    pub enabled: bool,
+    pub morning: String,
+    pub afternoon: String,
+    pub evening: String,
+    pub night: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -386,7 +430,9 @@ pub struct AppConfig {
     pub widgets: WidgetConfig,
     pub power: PowerConfig,
     pub playlist: PlaylistConfig,
+    pub time_of_day: TimeOfDayConfig,
     pub updates: UpdateConfig,
+    pub language: String,
     pub paused: bool,
     pub start_with_windows: bool,
 }
@@ -407,7 +453,9 @@ impl Default for AppConfig {
             widgets: WidgetConfig::default(),
             power: PowerConfig::default(),
             playlist: PlaylistConfig::default(),
+            time_of_day: TimeOfDayConfig::default(),
             updates: UpdateConfig::default(),
+            language: "en".to_string(),
             paused: false,
             start_with_windows: false,
         }

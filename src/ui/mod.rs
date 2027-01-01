@@ -3,6 +3,7 @@
 //! Closing the window exits this process completely → 0 MB idle UI RAM & VRAM!
 
 use crate::config::{AppConfig, WallpaperItem, WallpaperKind};
+use crate::discover::{self, DiscoverItem};
 use crate::icon;
 use crate::ipc::{self, IpcCommand};
 use crate::updater::{self, UpdateInfo};
@@ -29,6 +30,8 @@ enum UserEvent {
     DragHover(bool),
     UpdateResult(Result<UpdateInfo, String>),
     UpdateInstallResult(Result<String, String>),
+    DiscoverResult(Result<Vec<DiscoverItem>, String>),
+    DownloadResult(Result<(std::path::PathBuf, String), String>),
 }
 
 #[derive(Deserialize)]
@@ -45,6 +48,20 @@ struct UiMsg {
     repo: Option<String>,
     #[serde(default)]
     update_info: Option<UpdateInfo>,
+    #[serde(default)]
+    source: Option<String>,
+    #[serde(default)]
+    query: Option<String>,
+    #[serde(default)]
+    sort: Option<String>,
+    #[serde(default)]
+    category: Option<String>,
+    #[serde(default)]
+    item: Option<DiscoverItem>,
+    #[serde(default)]
+    url: Option<String>,
+    #[serde(default)]
+    title: Option<String>,
 }
 
 fn enable_dark_titlebar(hwnd_raw: isize) {
@@ -104,11 +121,12 @@ pub fn run_ui() {
     let proxy_ipc = event_loop.create_proxy();
     let proxy_drop = event_loop.create_proxy();
     let proxy_upd = event_loop.create_proxy();
+    let proxy_disc = event_loop.create_proxy();
 
     let window = WindowBuilder::new()
         .with_title("RustWall Studio")
-        .with_inner_size(LogicalSize::new(1260.0, 800.0))
-        .with_min_inner_size(LogicalSize::new(940.0, 600.0))
+        .with_inner_size(LogicalSize::new(1360.0, 820.0))
+        .with_min_inner_size(LogicalSize::new(1040.0, 620.0))
         .with_window_icon(icon::tao_icon())
         .build(&event_loop)
         .expect("Failed to create RustWall Studio window");
@@ -198,6 +216,46 @@ pub fn run_ui() {
                     let _ = webview.evaluate_script(
                         "window.__RUSTWALL_TOAST__('Unsupported file format');",
                     );
+                }
+            }
+            Event::UserEvent(UserEvent::DiscoverResult(res)) => {
+                let js = match res {
+                    Ok(items) => {
+                        let j = serde_json::to_string(&items).unwrap_or_else(|_| "[]".to_string());
+                        format!("window.__RUSTWALL_DISCOVER__({{ok:true, items:{j}}});")
+                    }
+                    Err(e) => {
+                        let j = serde_json::to_string(&e).unwrap_or_else(|_| "\"Failed\"".to_string());
+                        format!("window.__RUSTWALL_DISCOVER__({{ok:false, error:{j}}});")
+                    }
+                };
+                let _ = webview.evaluate_script(&js);
+            }
+            Event::UserEvent(UserEvent::DownloadResult(res)) => {
+                match res {
+                    Ok((path, title)) => {
+                        if let Some(mut item) = cfg.add_file(&path) {
+                            item.name = title.clone();
+                            if let Some(existing) = cfg.library.iter_mut().find(|w| w.id == item.id) {
+                                existing.name = title;
+                            }
+                            cfg.active_wallpaper = item.id;
+                            cfg.paused = false;
+                            let _ = cfg.save();
+                            ipc::send_command(&IpcCommand::ReloadConfig);
+                            let js = format!(
+                                "window.__RUSTWALL_INIT__({}); window.__RUSTWALL_TOAST__('Downloaded & applied!');",
+                                build_init_payload(&cfg)
+                            );
+                            let _ = webview.evaluate_script(&js);
+                        }
+                    }
+                    Err(e) => {
+                        let j = serde_json::to_string(&e).unwrap_or_default();
+                        let _ = webview.evaluate_script(&format!(
+                            "window.__RUSTWALL_TOAST__({j});"
+                        ));
+                    }
                 }
             }
             Event::UserEvent(UserEvent::UpdateResult(res)) => {
@@ -290,12 +348,12 @@ pub fn run_ui() {
                     }
                     "pick_files" => {
                         if let Some(files) = rfd::FileDialog::new()
-                            .set_title("Add Wallpaper Media")
+                            .set_title("Add Wallpaper Media / Web HTML / App EXE")
                             .add_filter(
-                                "Wallpapers",
+                                "All Wallpapers",
                                 &[
                                     "mp4", "mov", "mkv", "wmv", "avi", "m4v", "webm", "gif",
-                                    "png", "jpg", "jpeg", "bmp", "webp",
+                                    "png", "jpg", "jpeg", "bmp", "webp", "html", "htm", "exe",
                                 ],
                             )
                             .pick_files()
@@ -310,6 +368,7 @@ pub fn run_ui() {
                             }
                             if let Some(id) = last_id {
                                 cfg.active_wallpaper = id;
+                                cfg.paused = false;
                                 let _ = cfg.save();
                                 ipc::send_command(&IpcCommand::ReloadConfig);
                                 let js = format!(
@@ -319,6 +378,49 @@ pub fn run_ui() {
                                 );
                                 let _ = webview.evaluate_script(&js);
                             }
+                        }
+                    }
+                    "add_web_url" => {
+                        if let Some(url) = msg.url {
+                            if let Some(item) = WallpaperItem::from_url(&url, msg.title.as_deref()) {
+                                if !cfg.library.iter().any(|w| w.id == item.id) {
+                                    cfg.library.push(item.clone());
+                                }
+                                cfg.active_wallpaper = item.id;
+                                cfg.paused = false;
+                                let _ = cfg.save();
+                                ipc::send_command(&IpcCommand::ReloadConfig);
+                                let js = format!(
+                                    "window.__RUSTWALL_INIT__({}); window.__RUSTWALL_TOAST__('Web wallpaper applied!');",
+                                    build_init_payload(&cfg)
+                                );
+                                let _ = webview.evaluate_script(&js);
+                            }
+                        }
+                    }
+                    "discover_search" => {
+                        let source = msg.source.unwrap_or_else(|| "wallhaven".to_string());
+                        let query = msg.query.unwrap_or_default();
+                        let sort = msg.sort.unwrap_or_else(|| "top".to_string());
+                        let cat = msg.category.unwrap_or_else(|| "all".to_string());
+                        let p = proxy_disc.clone();
+                        std::thread::spawn(move || {
+                            let res = if source == "nasa" {
+                                discover::fetch_nasa_apod()
+                            } else {
+                                discover::search_wallhaven(&query, &sort, &cat)
+                            };
+                            let _ = p.send_event(UserEvent::DiscoverResult(res));
+                        });
+                    }
+                    "discover_download" => {
+                        if let Some(item) = msg.item {
+                            let p = proxy_disc.clone();
+                            std::thread::spawn(move || {
+                                let title = item.title.clone();
+                                let res = discover::download_wallpaper(&item).map(|path| (path, title));
+                                let _ = p.send_event(UserEvent::DownloadResult(res));
+                            });
                         }
                     }
                     "next" => {
