@@ -1,6 +1,6 @@
-[package]
+﻿[package]
 name = "rustwall"
-version = "2.7.0"
+version = "2.8.0"
 edition = "2021"
 description = "Ultra-lightweight open-source live wallpaper engine for Windows 10/11 written in Rust"
 license = "MIT"

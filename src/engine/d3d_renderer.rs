@@ -33,7 +33,8 @@ use windows::Win32::Graphics::Direct3D11::{
 use windows::Win32::Graphics::DirectWrite::{
     DWriteCreateFactory, IDWriteFactory, IDWriteTextFormat, DWRITE_FACTORY_TYPE_SHARED,
     DWRITE_FONT_STRETCH_NORMAL, DWRITE_FONT_STYLE_NORMAL, DWRITE_FONT_WEIGHT_BOLD,
-    DWRITE_FONT_WEIGHT_LIGHT, DWRITE_FONT_WEIGHT_MEDIUM, DWRITE_PARAGRAPH_ALIGNMENT_CENTER,
+    DWRITE_FONT_WEIGHT_LIGHT, DWRITE_FONT_WEIGHT_MEDIUM, DWRITE_FONT_WEIGHT_NORMAL,
+    DWRITE_FONT_WEIGHT_SEMI_BOLD, DWRITE_PARAGRAPH_ALIGNMENT_CENTER,
     DWRITE_TEXT_ALIGNMENT_CENTER, DWRITE_TEXT_ALIGNMENT_LEADING, DWRITE_TEXT_ALIGNMENT_TRAILING,
 };
 use windows::Win32::Graphics::Dxgi::Common::{
@@ -65,6 +66,46 @@ pub struct WidgetFonts {
     pub clock: Option<IDWriteTextFormat>,
     pub date: Option<IDWriteTextFormat>,
     pub stats: Option<IDWriteTextFormat>,
+    pub arch: Option<IDWriteTextFormat>,
+    pub temp: Option<IDWriteTextFormat>,
+    pub title: Option<IDWriteTextFormat>,
+    pub body: Option<IDWriteTextFormat>,
+    pub micro: Option<IDWriteTextFormat>,
+    pub mono: Option<IDWriteTextFormat>,
+    pub mono_lg: Option<IDWriteTextFormat>,
+    pub serif_sm: Option<IDWriteTextFormat>,
+    pub serif_md: Option<IDWriteTextFormat>,
+    pub din_lg: Option<IDWriteTextFormat>,
+}
+
+unsafe fn mk_font(
+    dw: &IDWriteFactory,
+    fam: windows::core::PCWSTR,
+    fallback: windows::core::PCWSTR,
+    weight: windows::Win32::Graphics::DirectWrite::DWRITE_FONT_WEIGHT,
+    size: f32,
+) -> Option<IDWriteTextFormat> {
+    dw.CreateTextFormat(
+        fam,
+        None,
+        weight,
+        DWRITE_FONT_STYLE_NORMAL,
+        DWRITE_FONT_STRETCH_NORMAL,
+        size,
+        w!("en-US"),
+    )
+    .or_else(|_| {
+        dw.CreateTextFormat(
+            fallback,
+            None,
+            weight,
+            DWRITE_FONT_STYLE_NORMAL,
+            DWRITE_FONT_STRETCH_NORMAL,
+            size,
+            w!("en-US"),
+        )
+    })
+    .ok()
 }
 
 impl WidgetFonts {
@@ -72,61 +113,31 @@ impl WidgetFonts {
         unsafe {
             let dwrite: Option<IDWriteFactory> =
                 DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED).ok();
-            let (clock, date, stats) = if let Some(ref dw) = dwrite {
-                let scale = (height as f32 / 1080.0).clamp(0.75, 1.8);
-                let fc = dw
-                    .CreateTextFormat(
-                        w!("Segoe UI Variable Display"),
-                        None,
-                        DWRITE_FONT_WEIGHT_LIGHT,
-                        DWRITE_FONT_STYLE_NORMAL,
-                        DWRITE_FONT_STRETCH_NORMAL,
-                        68.0 * scale,
-                        w!("en-US"),
-                    )
-                    .or_else(|_| {
-                        dw.CreateTextFormat(
-                            w!("Segoe UI"),
-                            None,
-                            DWRITE_FONT_WEIGHT_LIGHT,
-                            DWRITE_FONT_STYLE_NORMAL,
-                            DWRITE_FONT_STRETCH_NORMAL,
-                            68.0 * scale,
-                            w!("en-US"),
-                        )
-                    })
-                    .ok();
-                let fd = dw
-                    .CreateTextFormat(
-                        w!("Segoe UI"),
-                        None,
-                        DWRITE_FONT_WEIGHT_MEDIUM,
-                        DWRITE_FONT_STYLE_NORMAL,
-                        DWRITE_FONT_STRETCH_NORMAL,
-                        18.0 * scale,
-                        w!("en-US"),
-                    )
-                    .ok();
-                let fs = dw
-                    .CreateTextFormat(
-                        w!("Consolas"),
-                        None,
-                        DWRITE_FONT_WEIGHT_BOLD,
-                        DWRITE_FONT_STYLE_NORMAL,
-                        DWRITE_FONT_STRETCH_NORMAL,
-                        14.0 * scale,
-                        w!("en-US"),
-                    )
-                    .ok();
-                (fc, fd, fs)
+            let scale = (height as f32 / 1080.0).clamp(0.75, 1.8);
+            if let Some(ref dw) = dwrite {
+                let clock = mk_font(dw, w!("Segoe UI Variable Display"), w!("Segoe UI"), DWRITE_FONT_WEIGHT_LIGHT, 62.0 * scale);
+                let date = mk_font(dw, w!("Segoe UI Variable Text"), w!("Segoe UI"), DWRITE_FONT_WEIGHT_MEDIUM, 17.0 * scale);
+                let stats = mk_font(dw, w!("Bahnschrift"), w!("Segoe UI"), DWRITE_FONT_WEIGHT_SEMI_BOLD, 12.5 * scale);
+                let arch = mk_font(dw, w!("Segoe UI Variable Display"), w!("Segoe UI"), DWRITE_FONT_WEIGHT_SEMI_BOLD, 44.0 * scale);
+                let temp = mk_font(dw, w!("Segoe UI Variable Display"), w!("Segoe UI"), DWRITE_FONT_WEIGHT_LIGHT, 48.0 * scale);
+                let title = mk_font(dw, w!("Segoe UI Variable Text"), w!("Segoe UI"), DWRITE_FONT_WEIGHT_SEMI_BOLD, 15.0 * scale);
+                let body = mk_font(dw, w!("Segoe UI Variable Text"), w!("Segoe UI"), DWRITE_FONT_WEIGHT_NORMAL, 12.0 * scale);
+                let micro = mk_font(dw, w!("Bahnschrift"), w!("Segoe UI"), DWRITE_FONT_WEIGHT_SEMI_BOLD, 10.5 * scale);
+                let mono = mk_font(dw, w!("Cascadia Mono"), w!("Consolas"), DWRITE_FONT_WEIGHT_NORMAL, 12.0 * scale);
+                let mono_lg = mk_font(dw, w!("Cascadia Mono"), w!("Consolas"), DWRITE_FONT_WEIGHT_BOLD, 34.0 * scale);
+                let serif_sm = mk_font(dw, w!("Georgia"), w!("Times New Roman"), DWRITE_FONT_WEIGHT_NORMAL, 11.5 * scale);
+                let serif_md = mk_font(dw, w!("Georgia"), w!("Times New Roman"), DWRITE_FONT_WEIGHT_BOLD, 16.5 * scale);
+                let din_lg = mk_font(dw, w!("Bahnschrift"), w!("Segoe UI"), DWRITE_FONT_WEIGHT_SEMI_BOLD, 42.0 * scale);
+                Self {
+                    _dwrite: dwrite,
+                    clock, date, stats, arch, temp, title, body, micro, mono, mono_lg, serif_sm, serif_md, din_lg,
+                }
             } else {
-                (None, None, None)
-            };
-            Self {
-                _dwrite: dwrite,
-                clock,
-                date,
-                stats,
+                Self {
+                    _dwrite: None,
+                    clock: None, date: None, stats: None, arch: None, temp: None, title: None, body: None,
+                    micro: None, mono: None, mono_lg: None, serif_sm: None, serif_md: None, din_lg: None,
+                }
             }
         }
     }

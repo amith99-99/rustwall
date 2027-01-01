@@ -1,9 +1,9 @@
-; RustWall Windows Installer Script (Inno Setup 6)
+﻿; RustWall Windows Installer Script (Inno Setup 6)
 ; Compiles into dist\RustWall-Setup-v1.1.0.exe with Start Menu, Desktop Shortcut,
 ; Add/Remove Programs uninstaller, custom Rust logo icon, and optional Autostart.
 
 #define AppName "RustWall"
-#define AppVersion "2.7.0"
+#define AppVersion "2.8.0"
 #define AppPublisher "RustWall Open Source"
 #define AppExeName "RustWall.exe"
 
