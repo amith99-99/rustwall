@@ -579,9 +579,16 @@ fn html_attr<'a>(fragment: &'a str, attr: &str) -> Option<&'a str> {
     if let Some(pos) = fragment.find(&needle_uq) {
         let rest = &fragment[pos + needle_uq.len()..];
         let end = rest
-            .find(|c: char| c.is_whitespace() || c == '>' || c == '/')
+            .find(|c: char| c.is_whitespace() || c == '>')
             .unwrap_or(rest.len());
-        return Some(&rest[..end]);
+        let val = &rest[..end];
+        // Handle self-closing `<img src=https://example.com/a.jpg/>` without truncating URLs
+        let val = if rest[end..].starts_with('>') && val.ends_with('/') {
+            &val[..val.len() - 1]
+        } else {
+            val
+        };
+        return Some(val);
     }
     None
 }

@@ -1842,7 +1842,7 @@ function discTileHtml(it, idx) {
   const tSrc = it.thumb_url || it.thumb || '';
   return `
     <article class="disc-tile" data-didx="${idx}" title="${escapeAttr((it.source || 'Catalog') + ' · Click to download & apply')}">
-      <img src="${escapeAttr(tSrc)}" loading="lazy" alt="${escapeAttr(it.title || 'Wallpaper')}" onerror="this.style.opacity='0.2'"/>
+      <img src="${escapeAttr(tSrc)}" loading="lazy" alt="${escapeAttr(it.title || 'Wallpaper')}" onerror="this.style.display='none'"/>
       ${isVid ? `<span class="disc-badge-mp4">LIVE MP4</span>` : ''}
       ${it.resolution ? `<span class="disc-badge-res">${escapeHtml(it.resolution)}</span>` : ''}
       <div class="disc-tile-scrim">
