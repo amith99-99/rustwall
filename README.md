@@ -9,12 +9,17 @@ Built for **near-zero RAM overhead**, **smooth 60 FPS GPU rendering**, and **uni
 ## Download & Install (Windows 10/11)
 
 Grab the latest release from [GitHub Releases](https://github.com/amith99-99/rustwall/releases/latest):
-- **`RustWall-Setup-v2.2.0.exe`** — Recommended installer (Start Menu, Desktop shortcut, optional Start with Windows, clean uninstaller)
+- **`RustWall-Setup-v2.2.1.exe`** — Recommended installer (Start Menu, Desktop shortcut, optional Start with Windows, clean uninstaller)
 - **`RustWall.exe`** — Standalone portable executable
 
 ---
 
-## What's New in v2.2.0
+## What's New in v2.2.1
+- **Fixed infinite `Loading…` loop in Discover** when a search returns 0 results (e.g., filtered out by SFW-only mode).
+- **Fixed portable auto-updater** — Portable `RustWall.exe` now updates itself in-place instead of silently installing a second copy in `%LOCALAPPDATA%\Programs\RustWall`.
+- Uses dynamic `RustWall/<version>` User-Agent for online catalog requests.
+
+## Previously in v2.2.0
 - **Massive Discover Expansion (6 Zero-Key Live Catalogs!)**:
   - **Openverse (800M+ CC Images)** — Zero-key search across Wikimedia, Flickr, museum archives, and more (`api.openverse.org`).
   - **Wikimedia Commons 8K Featured** — Curated ultra-high-resolution photography (up to 8K) rotating across landscapes, night sky, mountains, space, and sunsets.

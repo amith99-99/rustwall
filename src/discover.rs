@@ -78,7 +78,7 @@ pub fn http_get_with_auth(
         let port = if comp.nPort == 0 { 443 } else { comp.nPort };
         let secure = comp.nScheme.0 == 2;
 
-        let ua = to_wide_null("RustWall/2.1.0 (Windows)");
+        let ua = to_wide_null(concat!("RustWall/", env!("CARGO_PKG_VERSION"), " (Windows)"));
         let session = WinHttpOpen(
             PCWSTR(ua.as_ptr()),
             WINHTTP_ACCESS_TYPE_DEFAULT_PROXY,

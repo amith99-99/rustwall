@@ -1080,7 +1080,7 @@
       <img id="brandLogo" alt="RustWall" />
       <div>
         <div class="brand-title">RustWall</div>
-        <div class="brand-sub" id="brandVer">Studio v2.2</div>
+        <div class="brand-sub" id="brandVer">Studio v2.2.1</div>
       </div>
     </div>
 
@@ -1347,11 +1347,21 @@ window.__RUSTWALL_DISCOVER__ = function(res) {
     const incoming = res.items || [];
     if (DISCOVER_APPEND) {
       const seen = new Set(DISCOVER_ITEMS.map(x => x.id));
-      for (const it of incoming) if (!seen.has(it.id)) DISCOVER_ITEMS.push(it);
+      let added = 0;
+      for (const it of incoming) {
+        if (!seen.has(it.id)) {
+          DISCOVER_ITEMS.push(it);
+          added++;
+        }
+      }
+      if (added === 0) toast('No more wallpapers found for this query.');
+      DISCOVER_ERR = '';
     } else {
       DISCOVER_ITEMS = incoming;
+      DISCOVER_ERR = incoming.length === 0
+        ? 'No wallpapers found for this search (SFW-only filter is active). Try another keyword or tap a quick tag!'
+        : '';
     }
-    DISCOVER_ERR = '';
   } else {
     if (!DISCOVER_APPEND) DISCOVER_ITEMS = [];
     DISCOVER_ERR = res.error || 'Could not load catalog';

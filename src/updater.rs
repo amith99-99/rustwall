@@ -199,21 +199,32 @@ pub fn check_github_release(repo_input: &str) -> Result<UpdateInfo, String> {
     let rel: GhRelease = serde_json::from_str(&text)
         .map_err(|_| "No published release found yet on this GitHub repo".to_string())?;
 
-    // Prefer Setup installer .exe, otherwise standalone RustWall.exe
-    let chosen = rel
-        .assets
-        .iter()
-        .find(|a| {
+    // If installed via Inno Setup (unins000.exe exists next to current exe), prefer Setup installer.
+    // Otherwise (portable RustWall.exe), prefer standalone RustWall.exe so it updates in-place!
+    let is_installed = std::env::current_exe()
+        .ok()
+        .and_then(|p| p.parent().map(|d| d.join("unins000.exe").exists()))
+        .unwrap_or(false);
+
+    let find_setup = || {
+        rel.assets.iter().find(|a| {
             let n = a.name.to_lowercase();
             n.ends_with(".exe") && n.contains("setup")
         })
-        .or_else(|| {
-            rel.assets.iter().find(|a| {
-                let n = a.name.to_lowercase();
-                n == "rustwall.exe"
-            })
+    };
+    let find_portable = || {
+        rel.assets.iter().find(|a| {
+            let n = a.name.to_lowercase();
+            n == "rustwall.exe"
         })
-        .or_else(|| rel.assets.iter().find(|a| a.name.to_lowercase().ends_with(".exe")));
+    };
+
+    let chosen = if is_installed {
+        find_setup().or_else(find_portable)
+    } else {
+        find_portable().or_else(find_setup)
+    }
+    .or_else(|| rel.assets.iter().find(|a| a.name.to_lowercase().ends_with(".exe")));
 
     let (asset_name, asset_url, asset_size_bytes, is_installer) = match chosen {
         Some(a) => {
