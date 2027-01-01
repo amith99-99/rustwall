@@ -832,6 +832,15 @@ fn theme_palette(theme: crate::config::WidgetTheme) -> ThemePalette {
             radius_mul: 0.0,
             decor: ThemeDecor::CornerTicks,
         },
+        T::Pixel => ThemePalette {
+            bg: (0.10, 0.24, 0.21, 0.96),
+            fg: (0.98, 0.94, 0.80),
+            dim: (0.76, 0.82, 0.72),
+            border: (0.86, 0.66, 0.24, 0.95),
+            accent: (0.98, 0.80, 0.26),
+            radius_mul: 0.0,
+            decor: ThemeDecor::CornerTicks,
+        },
         T::RustForge => ThemePalette {
             bg: (0.11, 0.07, 0.05, 0.86),
             fg: (1.0, 0.95, 0.90),
@@ -1064,6 +1073,9 @@ pub unsafe fn draw_widgets(
             let box_w = if wg.show_seconds { 430.0 * scale } else { 360.0 * scale };
             let box_h = (if wg.show_greeting { 142.0 } else { 116.0 }) * scale;
             let (x, y) = resolve_pos("clock", wg.clock_position, box_w, box_h, bottom_reserve);
+            if wg.show_clock && crate::engine::widget_art::draw_bespoke_clock(rt, wg.widget_theme, x, y, scale, alpha, &st, cfg, fonts, &mut hit_boxes) {
+                // Rendered bespoke silhouette (Arch, 24h Ruler, Nixie Tubes, Casio LCD, or Terminal)!
+            } else {
             let align = match wg.clock_position {
                 CornerPosition::TopLeft | CornerPosition::BottomLeft => DWRITE_TEXT_ALIGNMENT_LEADING,
                 CornerPosition::TopRight | CornerPosition::BottomRight => DWRITE_TEXT_ALIGNMENT_TRAILING,
@@ -1187,6 +1199,7 @@ pub unsafe fn draw_widgets(
                     ab,
                 );
             }
+            }
         }
     }
 
@@ -1289,6 +1302,9 @@ pub unsafe fn draw_widgets(
             let cw = 264.0 * scale;
             let ch = 84.0 * scale;
             let (x, y) = resolve_pos("stats", wg.stats_position, cw, ch, bottom_reserve);
+            if crate::engine::widget_art::draw_bespoke_stats(rt, wg.widget_theme, x, y, scale, alpha, stats, fonts, &mut hit_boxes) {
+                // Rendered bespoke meters (Aura thermal capsules, Orbit ring gauges, or Pixel RPG bars)!
+            } else {
             hit_boxes.push(WidgetHitBox { key: "stats", label: "System Stats", x, y, w: cw, h: ch });
             draw_card_for("stats", x, y, x + cw, y + ch, 14.0 * scale);
 
@@ -1339,6 +1355,7 @@ pub unsafe fn draw_widgets(
                 },
                 ram_brush,
             );
+            }
         }
     }
 
@@ -1405,6 +1422,9 @@ pub unsafe fn draw_widgets(
             let cw = 250.0 * scale;
             let ch = 196.0 * scale;
             let (x, y) = resolve_pos("calendar", wg.calendar_position, cw, ch, bottom_reserve);
+            if crate::engine::widget_art::draw_bespoke_calendar(rt, wg.widget_theme, x, y, scale, alpha, &st, wg.week_starts_sunday, fonts, &mut hit_boxes) {
+                // Rendered bespoke calendar (Paper masking-tape × calendar or Pixel RPG inventory)!
+            } else {
             hit_boxes.push(WidgetHitBox { key: "calendar", label: "Calendar", x, y, w: cw, h: ch });
             draw_card_for("calendar", x, y, x + cw, y + ch, 16.0 * scale);
             let cal_fg_ov = fg_for("calendar");
@@ -1481,6 +1501,7 @@ pub unsafe fn draw_widgets(
                 }
                 draw_txt(&day.to_string(), fs, rect, cal_wb);
             }
+            }
         }
     }
 
@@ -1492,6 +1513,9 @@ pub unsafe fn draw_widgets(
             let nw = 320.0 * scale;
             let nh = 68.0 * scale;
             let (x, y) = resolve_pos("now_playing", wg.now_playing_position, nw, nh, bottom_reserve);
+            if crate::engine::widget_art::draw_bespoke_now_playing(rt, wg.widget_theme, x, y, scale, alpha, &st, audio, now_playing, fonts, &mut hit_boxes) {
+                // Rendered bespoke media player (Tube Cassette Deck or Blueprint 20-bar EQ)!
+            } else {
             hit_boxes.push(WidgetHitBox { key: "now_playing", label: "Now Playing", x, y, w: nw, h: nh });
             draw_card_for("now_playing", x, y, x + nw, y + nh, 15.0 * scale);
 
@@ -1526,6 +1550,7 @@ pub unsafe fn draw_widgets(
                 D2D_RECT_F { left: x + 38.0 * scale, top: y + 38.0 * scale, right: x + nw - 14.0 * scale, bottom: y + 58.0 * scale },
                 db,
             );
+            }
         }
     }
 
@@ -1537,6 +1562,9 @@ pub unsafe fn draw_widgets(
             let ww = 228.0 * scale;
             let wh = 76.0 * scale;
             let (x, y) = resolve_pos("weather", wg.weather_position, ww, wh, bottom_reserve);
+            if crate::engine::widget_art::draw_bespoke_weather(rt, wg.widget_theme, x, y, scale, alpha, &st, weather, &wg.weather_city, fonts, &mut hit_boxes) {
+                // Rendered bespoke weather (Aura sky sphere, Paper Polaroid sky, or Blueprint sun arc)!
+            } else {
             hit_boxes.push(WidgetHitBox { key: "weather", label: "Weather", x, y, w: ww, h: wh });
             draw_card_for("weather", x, y, x + ww, y + wh, 15.0 * scale);
             let _ = fd.SetTextAlignment(DWRITE_TEXT_ALIGNMENT_LEADING);
@@ -1569,6 +1597,7 @@ pub unsafe fn draw_widgets(
                     D2D_RECT_F { left: x + 16.0 * scale, top: y + 42.0 * scale, right: x + ww - 12.0 * scale, bottom: y + 66.0 * scale },
                     db,
                 );
+            }
             }
         }
     }

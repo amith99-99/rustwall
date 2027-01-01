@@ -9,12 +9,24 @@ Built for **near-zero RAM overhead**, **smooth 60 FPS GPU rendering**, and **uni
 ## Download & Install (Windows 10/11)
 
 Grab the latest release from [GitHub Releases](https://github.com/amith99-99/rustwall/releases/latest):
-- **`RustWall-Setup-v2.5.0.exe`** — Recommended installer (Start Menu, Desktop shortcut, optional Start with Windows, clean uninstaller)
+- **`RustWall-Setup-v2.6.0.exe`** — Recommended installer (Start Menu, Desktop shortcut, optional Start with Windows, clean uninstaller)
 - **`RustWall.exe`** — Standalone portable executable
 
 ---
 
-## What's New in v2.5.0
+## What's New in v2.6.0
+- **Bespoke Handcrafted Direct2D Widget Artwork (`widget_art.rs`)!** — Every flagship set now has **genuinely unique shapes, hardware metaphors & illustrations** instead of recolored rectangles:
+  - **Aura / Vapor**: Tall luminous **Arch Clock** with radial ambient glow, **3 vertical thermal capsules** (`CPU / RAM / PWR`), and a **circular Sky Weather Orb**!
+  - **Blueprint**: **24-Hour Horizontal Drafting Ruler Clock** (graduated ticks + moving red needle!), **Parabolic Sun-Arc Weather Diagram**, and **20-bar Technical Equalizer**!
+  - **Paper / Poster / Brutalist**: **Pinned Desk Calendar** with **masking tape strips**, **× cross-outs on past days**, & **red circle on today**, plus **Polaroid Weather Frame** with painted sky/sun/moon/hills!
+  - **Tube**: **4 Individual Vertical Glass Nixie Tubes** with copper base collars & glowing filaments, plus **Dual-Spool Cassette Tape Deck**!
+  - **LCD**: Classic **Casio Chrono Watch Bezel** with recessed olive-green matrix & ghost `88:88` segments!
+  - **Terminal**: **Unix Console Window** (`● ● ●  ~/clock — bash`) with blinking green cursor!
+  - **Orbit / Neon**: **3 Segmented Circular Radial Ring Gauges** (`CPU / RAM / PWR`)!
+  - **Pixel** *(new!)*: **RPG Inventory Calendar** (wood/gold bevel, emerald slot grid, golden cursor!) & chunky **RPG HP/MP/ST Bars**!
+- **Matching Custom SVG Preview Cards** in **Widget Library (19 Sets · 114 Cards!)** — what you pick matches 1-to-1 with your live Windows desktop!
+
+## Previously in v2.5.0
 - **Interactive Widget Studio Inspector & Context Menu** *(right inside **Desktop Widgets → Desktop**!)*:
   - **Right-click ANY widget** on the canvas → `Hide`, `Lock in place`, `Keep on top of windows`, `Centre across`, `Centre down`, `Reset colours`.
   - **Select any widget** → **6 quick 4-color palette swatches**, plus live **`Letters`**, **`Highlights`**, **`Window`**, and **`Frame`** hex color pickers & `%` opacity controls — rendered live on your Windows desktop via Direct2D!

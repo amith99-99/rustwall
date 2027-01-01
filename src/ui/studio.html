@@ -1445,7 +1445,7 @@
       <img id="brandLogo" alt="RustWall" />
       <div>
         <div class="brand-title">RustWall</div>
-        <div class="brand-sub" id="brandVer">Studio v2.5.0</div>
+        <div class="brand-sub" id="brandVer">Studio v2.6.0</div>
       </div>
     </div>
 
@@ -2610,21 +2610,22 @@ document.addEventListener('click', () => closeWdCtx());
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeWdCtx(); });
 
 const WIDGET_SETS = [
-  { id:'Aura', name:'Aura', desc:'Luminous mesh gradients & floating capsule shapes', bg:'linear-gradient(155deg,#3e64ff 0%,#8338ec 52%,#ff5c8a 100%)', fg:'#fff', dim:'rgba(255,255,255,0.82)', border:'rgba(255,255,255,0.4)', accent:'#ff709e', r:'22px', tex:'' },
-  { id:'Blueprint', name:'Blueprint', desc:'Architectural drafting grid & technical precision', bg:'#0e366b', fg:'#f0f7ff', dim:'#a5d0ff', border:'rgba(148,209,255,0.72)', accent:'#ffcc38', r:'4px', tex:'wmini-grid-tex' },
+  { id:'Aura', name:'Aura', desc:'Tall luminous arch clock, 3 vertical thermal capsules & sky weather orb', bg:'linear-gradient(155deg,#3e64ff 0%,#8338ec 52%,#ff5c8a 100%)', fg:'#fff', dim:'rgba(255,255,255,0.82)', border:'rgba(255,255,255,0.4)', accent:'#ff709e', r:'22px', tex:'' },
+  { id:'Blueprint', name:'Blueprint', desc:'24h drafting ruler clock, parabolic sun-arc diagram & 20-bar EQ', bg:'#0e366b', fg:'#f0f7ff', dim:'#a5d0ff', border:'rgba(148,209,255,0.72)', accent:'#ffcc38', r:'4px', tex:'wmini-grid-tex' },
+  { id:'Paper', name:'Paper', desc:'Pinned tape calendar with × cross-outs & Polaroid sky weather frame', bg:'#f5f0e3', fg:'#181a1f', dim:'#57544c', border:'rgba(24,26,31,0.24)', accent:'#d64224', r:'8px', tex:'' },
+  { id:'Tube', name:'Tube', desc:'4 individual glass Nixie tubes & dual-spool retro cassette tape deck', bg:'#170c06', fg:'#ffa838', dim:'#d67a33', border:'rgba(255,138,36,0.58)', accent:'#ff851a', r:'10px', tex:'' },
+  { id:'Pixel', name:'Pixel', desc:'Retro RPG wood/gold inventory calendar & chunky HP/MP/ST bars', bg:'#1a3d36', fg:'#faf0cc', dim:'#c2d1b8', border:'#dbab3e', accent:'#fac942', r:'2px', tex:'' },
+  { id:'Orbit', name:'Orbit', desc:'Segmented circular radial ring gauges & luminous celestial sky orb', bg:'linear-gradient(145deg,#0d1b30 0%,#08101c 100%)', fg:'#eff8ff', dim:'#9ec7eb', border:'rgba(107,194,255,0.45)', accent:'#47d1ff', r:'20px', tex:'' },
+  { id:'Terminal', name:'Terminal', desc:'Unix console window with ● ● ● titlebar & blinking green cursor', bg:'#06110a', fg:'#55ff8c', dim:'#33b860', border:'rgba(66,235,117,0.52)', accent:'#78ff9f', r:'6px', tex:'wmini-scan-tex' },
+  { id:'Lcd', name:'LCD', desc:'Classic Casio watch outer bezel, olive matrix & ghost 88:88 segments', bg:'#a3b38f', fg:'#172114', dim:'#33422b', border:'rgba(23,33,20,0.55)', accent:'#1f381a', r:'5px', tex:'wmini-scan-tex' },
   { id:'Frost', name:'Frost', desc:'Apple macOS Sequoia translucent frosted glass', bg:'rgba(20,24,36,0.68)', fg:'#fafbff', dim:'#b8c4dc', border:'rgba(255,255,255,0.22)', accent:'#f1642a', r:'15px', tex:'' },
-  { id:'Terminal', name:'Terminal', desc:'Phosphor green hacker CRT with scanlines', bg:'#06110a', fg:'#55ff8c', dim:'#33b860', border:'rgba(66,235,117,0.52)', accent:'#78ff9f', r:'3px', tex:'wmini-scan-tex' },
-  { id:'Paper', name:'Paper', desc:'Warm archival stationery card with charcoal ink', bg:'#f5f0e3', fg:'#181a1f', dim:'#57544c', border:'rgba(24,26,31,0.24)', accent:'#d64224', r:'8px', tex:'' },
-  { id:'Neon', name:'Neon', desc:'Cyberpunk electric cyan rim & magenta glow', bg:'linear-gradient(145deg,#120a2c 0%,#080515 100%)', fg:'#f5faff', dim:'#a8e0ff', border:'rgba(0,234,255,0.7)', accent:'#ff38a8', r:'12px', tex:'' },
+  { id:'Neon', name:'Neon', desc:'Cyberpunk electric cyan rim, magenta glow & radial ring gauges', bg:'linear-gradient(145deg,#120a2c 0%,#080515 100%)', fg:'#f5faff', dim:'#a8e0ff', border:'rgba(0,234,255,0.7)', accent:'#ff38a8', r:'12px', tex:'' },
   { id:'Obsidian', name:'Obsidian', desc:'Stealth matte black minimalism & hairline trim', bg:'#08080b', fg:'#f5f5f7', dim:'#9498a6', border:'rgba(255,255,255,0.14)', accent:'#f1642a', r:'12px', tex:'' },
-  { id:'Tube', name:'Tube', desc:'Warm retro Nixie filament amber glow', bg:'#170c06', fg:'#ffa838', dim:'#d67a33', border:'rgba(255,138,36,0.58)', accent:'#ff851a', r:'10px', tex:'' },
-  { id:'Lcd', name:'LCD', desc:'Classic olive-grey dot-matrix pocket display', bg:'#a3b38f', fg:'#172114', dim:'#33422b', border:'rgba(23,33,20,0.55)', accent:'#1f381a', r:'5px', tex:'wmini-scan-tex' },
-  { id:'Orbit', name:'Orbit', desc:'Minimal orbital blue radar rings & telemetry', bg:'linear-gradient(145deg,#0d1b30 0%,#08101c 100%)', fg:'#eff8ff', dim:'#9ec7eb', border:'rgba(107,194,255,0.45)', accent:'#47d1ff', r:'20px', tex:'' },
   { id:'Solar', name:'Solar', desc:'Golden sunrise amber to terracotta glass', bg:'linear-gradient(155deg,#52200e 0%,#260e08 100%)', fg:'#fff5e6', dim:'#ffc999', border:'rgba(255,158,61,0.5)', accent:'#ffc22e', r:'16px', tex:'' },
-  { id:'Poster', name:'Poster', desc:'Bold Swiss editorial vermilion & yellow blocks', bg:'#ef3d2e', fg:'#fffdf5', dim:'#ffdcd4', border:'rgba(255,255,255,0.55)', accent:'#ffea38', r:'2px', tex:'' },
+  { id:'Poster', name:'Poster', desc:'Bold Swiss editorial paper & vivid vermilion accents', bg:'#ef3d2e', fg:'#fffdf5', dim:'#ffdcd4', border:'rgba(255,255,255,0.55)', accent:'#ffea38', r:'2px', tex:'' },
   { id:'Emerald', name:'Emerald', desc:'Botanical deep forest glass with mint highlights', bg:'linear-gradient(155deg,#083326 0%,#051b14 100%)', fg:'#ebfff5', dim:'#94e0bd', border:'rgba(61,224,158,0.44)', accent:'#38f0a3', r:'14px', tex:'' },
   { id:'Arctic', name:'Arctic', desc:'Crisp icy sky crystal glass with dark navy type', bg:'linear-gradient(155deg,#d6ecff 0%,#b8d8f5 100%)', fg:'#0f243d', dim:'#33577a', border:'rgba(255,255,255,0.85)', accent:'#0f75eb', r:'16px', tex:'' },
-  { id:'Vapor', name:'Vapor', desc:'Dreamwave lavender & peach soft glow', bg:'linear-gradient(155deg,#3b2054 0%,#241236 100%)', fg:'#fff0fa', dim:'#ebc2f0', border:'rgba(255,158,219,0.52)', accent:'#61f0e0', r:'19px', tex:'' },
+  { id:'Vapor', name:'Vapor', desc:'Dreamwave lavender arch clock & pastel thermal capsules', bg:'linear-gradient(155deg,#3b2054 0%,#241236 100%)', fg:'#fff0fa', dim:'#ebc2f0', border:'rgba(255,158,219,0.52)', accent:'#61f0e0', r:'19px', tex:'' },
   { id:'Crimson', name:'Crimson', desc:'Tactical dark carbon & sharp red telemetry', bg:'#17080a', fg:'#fff2f2', dim:'#dba3a8', border:'rgba(245,46,61,0.58)', accent:'#ff3347', r:'7px', tex:'' },
   { id:'Brutalist', name:'Brutalist', desc:'High-contrast stark white with heavy black border', bg:'#fafaf5', fg:'#0a0a0a', dim:'#424242', border:'#0a0a0a', accent:'#fa381a', r:'0px', tex:'' },
   { id:'RustForge', name:'RustForge', desc:'Signature RustWall brushed bronze & ember glow', bg:'linear-gradient(155deg,#24150e 0%,#120a07 100%)', fg:'#fff2e6', dim:'#e0b899', border:'rgba(241,100,42,0.62)', accent:'#f9762e', r:'11px', tex:'' },
@@ -2701,12 +2702,75 @@ function renderWidgets(root) {
     const miniTile = (s, type) => {
       const style = `background:${s.bg};color:${s.fg};border:1px solid ${s.border};border-radius:${s.r};`;
       const cls = `wmini ${s.tex}`;
-      if (type === 'clock') return `<div class="${cls}" style="${style}" data-addone="${s.id}:show_clock" title="Click to add ${s.name} Clock"><span class="wmini-tag">Clock</span><div class="wmini-clock">${hhmm}</div><div class="wmini-sub" style="color:${s.dim}">${dayName}, ${dayNum} ${monName}</div></div>`;
-      if (type === 'calendar') return `<div class="${cls}" style="${style}" data-addone="${s.id}:show_calendar" title="Click to add ${s.name} Calendar"><span class="wmini-tag" style="color:${s.accent}">${monName.toUpperCase()}</span><div class="wmini-cal">${Array.from({length:21},(_,i)=>`<span class="${i===10?'today':''}" style="${i===10?`background:${s.accent};color:#fff`:''}">${i+1}</span>`).join('')}</div></div>`;
-      if (type === 'stats') return `<div class="${cls}" style="${style}" data-addone="${s.id}:show_system_stats" title="Click to add ${s.name} CPU/RAM"><span class="wmini-tag">System</span><div><div class="wmini-sub">CPU <b>18%</b></div><div class="wmini-prog"><b style="width:28%;background:${s.accent}"></b></div></div><div><div class="wmini-sub">RAM <b>54%</b></div><div class="wmini-prog"><b style="width:54%;background:${s.fg}"></b></div></div></div>`;
-      if (type === 'music') return `<div class="${cls}" style="${style}" data-addone="${s.id}:show_now_playing" title="Click to add ${s.name} Music"><span class="wmini-tag">Music</span><div class="wmini-bars">${[35,68,90,52,78,44,64,30].map(v=>`<i style="height:${v}%;background:${s.accent}"></i>`).join('')}</div><div class="wmini-sub" style="color:${s.dim}">Now Playing</div></div>`;
-      if (type === 'weather') return `<div class="${cls}" style="${style}" data-addone="${s.id}:show_weather" title="Click to add ${s.name} Weather"><span class="wmini-tag">Weather</span><div class="wmini-clock">22°</div><div class="wmini-sub" style="color:${s.dim}">Clear Sky</div></div>`;
-      return `<div class="${cls}" style="${style}" data-addone="${s.id}:show_battery" title="Click to add ${s.name} Battery"><span class="wmini-tag">Power</span><div class="wmini-clock" style="font-size:20px">96%</div><div class="wmini-prog"><b style="width:96%;background:${s.accent}"></b></div></div>`;
+      const clk = (extra='') => `data-addone="${s.id}:${extra}"`;
+
+      // Bespoke SVG / sculptural artwork matching widget_art.rs 1-to-1!
+      if ((s.id === 'Aura' || s.id === 'Vapor') && type === 'clock') {
+        return `<div class="wmini" style="width:94px;margin:0 auto;border-radius:48px 48px 14px 14px;background:${s.id==='Aura'?'radial-gradient(circle at 65% 28%,#84b8ff 0%,#3362e0 55%,#ff5d94 100%)':'radial-gradient(circle at 65% 28%,#f0b0ff 0%,#5f328c 55%,#3cd9cc 100%)'};border:1px solid rgba(255,255,255,.42);color:#fff;text-align:center;justify-content:flex-end;padding-bottom:10px" ${clk('show_clock')} title="Arch Clock"><div style="font-size:21px;font-weight:700;letter-spacing:-.04em">${hhmm}</div><div style="font-size:8.5px;opacity:.85">${dayName}, ${dayNum}</div></div>`;
+      }
+      if ((s.id === 'Aura' || s.id === 'Vapor') && type === 'stats') {
+        return `<div class="wmini" style="background:transparent;box-shadow:none;flex-direction:row;align-items:flex-end;justify-content:center;gap:7px;padding:6px" ${clk('show_system_stats')} title="3 Thermal Capsules">
+          ${[['CPU',28,'#ff7a45'],['RAM',64,'#ffd147'],['PWR',88,'#5ce5ff']].map(([l,v,c])=>`<div style="display:flex;flex-direction:column;align-items:center;gap:3px"><div style="width:26px;height:74px;border-radius:14px;border:1px solid rgba(255,255,255,.32);background:linear-gradient(180deg,#2a2166 0%,${c} 100%);display:flex;align-items:flex-start;justify-content:center;padding-top:6px;font-size:9px;font-weight:700;color:#fff">${v}</div><span style="font-size:8px;color:#d6d8e8">${l}</span></div>`).join('')}
+        </div>`;
+      }
+      if ((s.id === 'Aura' || s.id === 'Orbit') && type === 'weather') {
+        return `<div class="wmini" style="width:104px;margin:0 auto;border-radius:50%;background:radial-gradient(circle at 68% 30%,#e8c86d 0%,#2864b8 55%,#122b59 100%);border:1.5px solid rgba(255,255,255,.4);color:#fff;text-align:center;justify-content:center;align-items:center" ${clk('show_weather')} title="Weather Orb"><div style="font-size:26px;font-weight:700;line-height:1">22°</div><div style="font-size:9px;opacity:.9">Clear Sky</div></div>`;
+      }
+      if (s.id === 'Blueprint' && type === 'clock') {
+        return `<div class="wmini" style="background:transparent;box-shadow:none;justify-content:center;gap:4px;padding:4px" ${clk('show_clock')} title="24h Drafting Ruler Clock">
+          <div style="position:relative;height:42px;border-radius:4px;background:#f7f2e3;border:1.5px solid #354152;color:#1f252e;display:flex;flex-direction:column;justify-content:space-between;padding:3px 6px">
+            <div style="display:flex;justify-content:space-between;font-size:7px;font-weight:700;border-bottom:1px dashed rgba(0,0,0,.22);padding-bottom:2px"><span>0</span><span>4</span><span>8</span><span>12</span><span>16</span><span>20</span><span>24</span></div>
+            <div style="font-size:8px;opacity:.7">${dayName}, ${dayNum} ${monName}</div>
+            <div style="position:absolute;left:46%;top:-3px;bottom:-4px;width:2px;background:#eb3324"></div>
+          </div>
+          <div style="margin-left:34%;width:44px;text-align:center;font-size:9.5px;font-weight:700;background:#eb3324;color:#fff;border-radius:4px;padding:2px 0">${hhmm}</div>
+        </div>`;
+      }
+      if (s.id === 'Blueprint' && type === 'weather') {
+        return `<div class="wmini wmini-grid-tex" style="${style};padding:8px" ${clk('show_weather')} title="Parabolic Sun-Arc Diagram"><svg viewBox="0 0 120 68" style="width:100%;height:60px"><path d="M12,50 Q60,-6 108,50" fill="none" stroke="#a6d4ff" stroke-width="1.4" stroke-dasharray="3 3"/><line x1="8" y1="50" x2="112" y2="50" stroke="#a6d4ff" stroke-width="1.2"/><circle cx="48" cy="24" r="5" fill="#ffcc38"/></svg><div style="display:flex;justify-content:space-between;font-size:10px;font-weight:700"><span>22°</span><span style="opacity:.75;font-weight:500">Sun Arc</span></div></div>`;
+      }
+      if (s.id === 'Blueprint' && type === 'music') {
+        return `<div class="wmini wmini-grid-tex" style="${style}" ${clk('show_now_playing')} title="20-bar EQ Analyzer"><div class="wmini-bars" style="height:46px;gap:2px">${[24,42,60,78,50,66,90,72,48,60,82,54,36,48].map(v=>`<i style="height:${v}%;background:#9fd0ff;border-radius:1px"></i>`).join('')}</div><div class="wmini-sub" style="color:#b8dbff">EQ Analyzer</div></div>`;
+      }
+      if ((s.id === 'Paper' || s.id === 'Poster' || s.id === 'Brutalist') && type === 'calendar') {
+        return `<div class="wmini" style="background:#faf6eb;color:#1b1d22;border-radius:2px;box-shadow:0 8px 18px rgba(0,0,0,.35);padding:10px 8px 6px" ${clk('show_calendar')} title="Pinned Desk Calendar">
+          <div style="position:absolute;top:-3px;left:10px;width:24px;height:9px;background:rgba(240,214,142,.88)"></div>
+          <div style="position:absolute;top:-3px;right:10px;width:24px;height:9px;background:rgba(240,214,142,.88)"></div>
+          <div style="display:flex;justify-content:space-between;font-size:9px;font-weight:700;color:#2451ad"><span>${monName}</span><span style="color:#222">2027</span></div>
+          <div class="wmini-cal" style="gap:1px">${Array.from({length:21},(_,i)=>`<span style="${i<10?'text-decoration:line-through;opacity:.45':i===10?'border:1.5px solid #dc2929;border-radius:50%;color:#dc2929;font-weight:700':''}">${i+1}</span>`).join('')}</div>
+        </div>`;
+      }
+      if ((s.id === 'Paper' || s.id === 'Poster' || s.id === 'Brutalist') && type === 'weather') {
+        return `<div class="wmini" style="background:#faf8f3;color:#1d2026;border-radius:8px;padding:6px 6px 8px" ${clk('show_weather')} title="Polaroid Weather Card"><svg viewBox="0 0 120 68" style="width:100%;height:66px;border-radius:4px"><rect width="120" height="68" fill="#9bc5e8"/><circle cx="32" cy="22" r="10" fill="#ffd859"/><ellipse cx="28" cy="68" rx="48" ry="22" fill="#eef2f7"/><ellipse cx="92" cy="70" rx="46" ry="20" fill="#dce4f0"/></svg><div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700;padding:0 2px"><span>22°</span><span style="font-size:8.5px;opacity:.65">Clear</span></div></div>`;
+      }
+      if (s.id === 'Tube' && type === 'clock') {
+        return `<div class="wmini" style="background:transparent;box-shadow:none;flex-direction:row;align-items:flex-end;justify-content:center;gap:4px;padding:4px" ${clk('show_clock')} title="4 Glass Nixie Tubes">${hhmm.replace(':','').split('').map(d=>`<div style="width:24px;height:66px;border-radius:12px 12px 3px 3px;background:#120804;border:1px solid rgba(255,152,58,.48);border-bottom:8px solid #804822;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;color:#ffa733;text-shadow:0 0 8px #ff6200">${d}</div>`).join('')}</div>`;
+      }
+      if ((s.id === 'Tube' || s.id === 'Lcd') && type === 'music') {
+        return `<div class="wmini" style="background:#261d19;border:1px solid rgba(255,160,72,.35);border-radius:9px;padding:8px" ${clk('show_now_playing')} title="Cassette Tape Deck"><div style="background:#eddab8;color:#261d19;font-size:8.5px;font-weight:700;text-align:center;border-radius:3px;padding:3px 2px">SIDE A · MIXTAPE</div><div style="margin-top:8px;background:#120e0c;border-radius:5px;height:40px;display:flex;align-items:center;justify-content:space-evenly"><span style="width:22px;height:22px;border-radius:50%;border:2.5px dashed #eb8f2d"></span><span style="width:22px;height:22px;border-radius:50%;border:2.5px dashed #eb8f2d"></span></div></div>`;
+      }
+      if (s.id === 'Pixel' && type === 'calendar') {
+        return `<div class="wmini" style="background:#183b35;border:3px solid #d4a13d;box-shadow:inset 0 0 0 2px #3b2714;border-radius:1px;color:#faf0cc;padding:8px" ${clk('show_calendar')} title="RPG Inventory Calendar"><div style="font-size:9px;font-weight:700;color:#fccb42;text-align:center">${monName} 2027</div><div class="wmini-cal" style="gap:1px">${Array.from({length:21},(_,i)=>`<span style="border:1px solid #2b5c52;${i===10?'background:#fccb42;color:#1b150b;font-weight:700':''}">${i+1}</span>`).join('')}</div></div>`;
+      }
+      if (s.id === 'Pixel' && type === 'stats') {
+        return `<div class="wmini" style="background:#211d2b;border:2.5px solid #d9ab3d;border-radius:2px;color:#faf0cc;gap:6px;justify-content:center" ${clk('show_system_stats')} title="RPG HP/MP/ST Bars">${[['CPU',38,'#f04347'],['RAM',68,'#3d9eff'],['PWR',88,'#47e06b']].map(([l,v,c])=>`<div style="display:flex;align-items:center;gap:5px;font-size:8.5px;font-weight:700"><span style="width:24px">${l}</span><div style="flex:1;height:9px;background:#3a3447;border:1px solid #000"><div style="width:${v}%;height:100%;background:${c}"></div></div></div>`).join('')}</div>`;
+      }
+      if ((s.id === 'Orbit' || s.id === 'Neon') && type === 'stats') {
+        return `<div class="wmini" style="background:transparent;box-shadow:none;flex-direction:row;align-items:center;justify-content:center;gap:6px;padding:4px" ${clk('show_system_stats')} title="Radial Ring Gauges">${[['CPU',28,'#47d6ff'],['RAM',62,'#a370ff'],['PWR',90,'#47f5a8']].map(([l,v,c])=>`<svg viewBox="0 0 48 48" style="width:40px;height:40px"><circle cx="24" cy="24" r="18" fill="rgba(10,16,28,.8)" stroke="rgba(255,255,255,.15)" stroke-width="4"/><circle cx="24" cy="24" r="18" fill="none" stroke="${c}" stroke-width="4" stroke-dasharray="${(v*1.13).toFixed(0)} 114" transform="rotate(-90 24 24)"/><text x="24" y="25" text-anchor="middle" fill="#fff" font-size="9" font-weight="700">${v}%</text><text x="24" y="34" text-anchor="middle" fill="#9bc2e0" font-size="6">${l}</text></svg>`).join('')}</div>`;
+      }
+      if (s.id === 'Terminal' && type === 'clock') {
+        return `<div class="wmini wmini-scan-tex" style="${style};padding:0" ${clk('show_clock')} title="Terminal Console Clock"><div style="background:#0d2116;padding:4px 8px;font-size:8px;color:#55ff8c;display:flex;gap:4px;align-items:center"><i style="width:6px;height:6px;border-radius:50%;background:#ff5c57"></i><i style="width:6px;height:6px;border-radius:50%;background:#febc2e"></i><i style="width:6px;height:6px;border-radius:50%;background:#28c840"></i><span style="margin-left:4px;opacity:.7">~/clock</span></div><div style="padding:10px;font-family:ui-monospace,monospace"><div style="font-size:20px;font-weight:700">&gt;${hhmm}<span style="display:inline-block;width:7px;height:14px;background:#55ff8c;margin-left:2px;vertical-align:middle"></span></div><div style="font-size:8.5px;opacity:.75">$ date → ${dayName}</div></div></div>`;
+      }
+      if (s.id === 'Lcd' && type === 'clock') {
+        return `<div class="wmini" style="background:#292b2e;border:1.5px solid #4d5157;border-radius:10px;padding:8px" ${clk('show_clock')} title="Casio Chrono Watch"><div style="font-size:7px;color:#cfd4dc;letter-spacing:.08em;margin-bottom:4px">RUSTWALL CHRONO</div><div class="wmini-scan-tex" style="flex:1;background:#a3b88f;border-radius:4px;color:#142112;font-family:ui-monospace,monospace;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative"><span style="position:absolute;font-size:22px;font-weight:700;opacity:.10">88:88</span><span style="font-size:22px;font-weight:700">${hhmm}</span><span style="font-size:8px">${dayName.toUpperCase()}</span></div></div>`;
+      }
+
+      if (type === 'clock') return `<div class="${cls}" style="${style}" ${clk('show_clock')} title="Click to add ${s.name} Clock"><span class="wmini-tag">Clock</span><div class="wmini-clock">${hhmm}</div><div class="wmini-sub" style="color:${s.dim}">${dayName}, ${dayNum} ${monName}</div></div>`;
+      if (type === 'calendar') return `<div class="${cls}" style="${style}" ${clk('show_calendar')} title="Click to add ${s.name} Calendar"><span class="wmini-tag" style="color:${s.accent}">${monName.toUpperCase()}</span><div class="wmini-cal">${Array.from({length:21},(_,i)=>`<span class="${i===10?'today':''}" style="${i===10?`background:${s.accent};color:#fff`:''}">${i+1}</span>`).join('')}</div></div>`;
+      if (type === 'stats') return `<div class="${cls}" style="${style}" ${clk('show_system_stats')} title="Click to add ${s.name} CPU/RAM"><span class="wmini-tag">System</span><div><div class="wmini-sub">CPU <b>18%</b></div><div class="wmini-prog"><b style="width:28%;background:${s.accent}"></b></div></div><div><div class="wmini-sub">RAM <b>54%</b></div><div class="wmini-prog"><b style="width:54%;background:${s.fg}"></b></div></div></div>`;
+      if (type === 'music') return `<div class="${cls}" style="${style}" ${clk('show_now_playing')} title="Click to add ${s.name} Music"><span class="wmini-tag">Music</span><div class="wmini-bars">${[35,68,90,52,78,44,64,30].map(v=>`<i style="height:${v}%;background:${s.accent}"></i>`).join('')}</div><div class="wmini-sub" style="color:${s.dim}">Now Playing</div></div>`;
+      if (type === 'weather') return `<div class="${cls}" style="${style}" ${clk('show_weather')} title="Click to add ${s.name} Weather"><span class="wmini-tag">Weather</span><div class="wmini-clock">22°</div><div class="wmini-sub" style="color:${s.dim}">Clear Sky</div></div>`;
+      return `<div class="${cls}" style="${style}" ${clk('show_battery')} title="Click to add ${s.name} Battery"><span class="wmini-tag">Power</span><div class="wmini-clock" style="font-size:20px">96%</div><div class="wmini-prog"><b style="width:96%;background:${s.accent}"></b></div></div>`;
     };
 
     const showTypes = WIDGET_CAT === 'all'

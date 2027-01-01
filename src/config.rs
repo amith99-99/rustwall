@@ -265,6 +265,7 @@ pub enum WidgetTheme {
     Vapor,
     Crimson,
     Brutalist,
+    Pixel,
     RustForge,
 }
 

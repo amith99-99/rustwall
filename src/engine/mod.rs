@@ -7,6 +7,7 @@ pub mod shaders;
 pub mod sysmon;
 pub mod video_player;
 pub mod web_player;
+pub mod widget_art;
 pub mod widget_overlay;
 
 use crate::config::{AppConfig, MonitorMode, WallpaperKind};
