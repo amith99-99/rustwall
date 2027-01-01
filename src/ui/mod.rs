@@ -305,8 +305,12 @@ pub fn run_ui() {
                         let js = format!("window.__RUSTWALL_INIT__({});", build_init_payload(&cfg));
                         let _ = webview.evaluate_script(&js);
                         // Silent background check & auto-download if enabled
-                        if cfg.updates.auto_check && !cfg.updates.github_repo.trim().is_empty() {
-                            let repo = cfg.updates.github_repo.clone();
+                        if cfg.updates.auto_check {
+                            let repo = if cfg.updates.github_repo.trim().is_empty() {
+                                "amith99-99/rustwall".to_string()
+                            } else {
+                                cfg.updates.github_repo.clone()
+                            };
                             let auto_dl = cfg.updates.auto_download;
                             let p = proxy_upd.clone();
                             std::thread::spawn(move || {
@@ -332,7 +336,14 @@ pub fn run_ui() {
                     "check_update" => {
                         let repo = msg
                             .repo
-                            .unwrap_or_else(|| cfg.updates.github_repo.clone());
+                            .filter(|r| !r.trim().is_empty())
+                            .unwrap_or_else(|| {
+                                if cfg.updates.github_repo.trim().is_empty() {
+                                    "amith99-99/rustwall".to_string()
+                                } else {
+                                    cfg.updates.github_repo.clone()
+                                }
+                            });
                         cfg.updates.github_repo = repo.clone();
                         let _ = cfg.save();
                         let auto_dl = cfg.updates.auto_download;

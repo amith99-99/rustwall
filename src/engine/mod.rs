@@ -514,8 +514,12 @@ pub fn run_daemon(open_ui_on_start: bool) {
         }
 
         // Silent background update check + auto-download (runs after 4s so startup stays instant)
-        if cfg.updates.auto_check && !cfg.updates.github_repo.trim().is_empty() {
-            let repo = cfg.updates.github_repo.clone();
+        if cfg.updates.auto_check {
+            let repo = if cfg.updates.github_repo.trim().is_empty() {
+                "amith99-99/rustwall".to_string()
+            } else {
+                cfg.updates.github_repo.clone()
+            };
             let auto_dl = cfg.updates.auto_download;
             std::thread::spawn(move || {
                 std::thread::sleep(Duration::from_secs(4));

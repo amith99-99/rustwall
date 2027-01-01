@@ -4263,13 +4263,10 @@ function renderAbout(root) {
 
       <div class="settings-row">
         <div style="flex:1">
-          <div class="label">GitHub Repository</div>
-          <div class="desc">Enter <code>owner/repo</code> or full GitHub URL (e.g. <code>amith99-99/rustwall</code>)</div>
+          <div class="label">Official Releases</div>
+          <div class="desc">Checks official RustWall releases on GitHub automatically</div>
         </div>
-        <div style="display:flex;gap:8px;align-items:center">
-          <input class="search-input" id="ghRepoInput" style="width:240px;padding:0 12px" placeholder="owner/rustwall" value="${escapeAttr(upd.github_repo || '')}"/>
-          <button class="btn-primary" id="checkUpdBtn" ${UPDATE_CHECKING ? 'disabled' : ''}>${UPDATE_CHECKING ? 'Checking…' : 'Check for Updates'}</button>
-        </div>
+        <button class="btn-primary" id="checkUpdBtn" ${UPDATE_CHECKING ? 'disabled' : ''}>${UPDATE_CHECKING ? 'Checking…' : 'Check for Updates'}</button>
       </div>
 
       <div class="settings-row">
@@ -4325,7 +4322,7 @@ function renderAbout(root) {
   `;
 
   const ogb = document.getElementById('openGhBtn');
-  if (ogb) ogb.onclick = () => post('open_url', { url: 'https://github.com/' + ((upd.github_repo || 'amith99-99/rustwall').replace(/^https?:\/\/github\.com\//, '')) });
+  if (ogb) ogb.onclick = () => post('open_url', { url: 'https://github.com/amith99-99/rustwall' });
   const orb = document.getElementById('openRelBtn'); if (orb) orb.onclick = () => post('open_url', { url: 'https://github.com/amith99-99/rustwall/releases/latest' });
   const ccb = document.getElementById('copyCfgBtn');
   if (ccb) ccb.onclick = () => { navigator.clipboard?.writeText(cfgPath); toast('Copied config path'); };
@@ -4340,12 +4337,12 @@ function renderAbout(root) {
     syncConfig(true);
   };
   document.getElementById('checkUpdBtn').onclick = () => {
-    const repo = document.getElementById('ghRepoInput').value.trim();
-    if (!repo) { toast('Enter your GitHub repo (e.g. username/rustwall)'); return; }
-    STATE.cfg.updates = STATE.cfg.updates || { github_repo: '', auto_check: true };
+    const repo = 'amith99-99/rustwall';
+    STATE.cfg.updates = STATE.cfg.updates || { github_repo: repo, auto_check: true, auto_download: true };
     STATE.cfg.updates.github_repo = repo;
     syncConfig(true);
     UPDATE_CHECKING = true;
+    UPDATE_OFFLINE = false;
     UPDATE_MSG = 'Checking GitHub Releases…';
     UPDATE_OK = true;
     render();
