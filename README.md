@@ -182,6 +182,9 @@ python scripts/make_icon.py
 # Build optimized release binary
 cargo build --release
 # Output: target\release\RustWall.exe
+
+# Or build and run directly
+cargo run --release
 ```
 
 ---
