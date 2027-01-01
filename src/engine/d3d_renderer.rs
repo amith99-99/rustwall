@@ -667,6 +667,48 @@ pub struct WidgetHitBox {
     pub h: f32,
 }
 
+struct WidgetAnimState {
+    start: std::time::Instant,
+    last_tick: std::time::Instant,
+    last_hist: std::time::Instant,
+    smooth_cpu: f32,
+    smooth_ram: f32,
+    cpu_hist: [f32; 28],
+    ram_hist: [f32; 28],
+    smooth_bands: [f32; 32],
+    peak_bands: [f32; 32],
+    smooth_level: f32,
+}
+
+impl Default for WidgetAnimState {
+    fn default() -> Self {
+        let now = std::time::Instant::now();
+        Self {
+            start: now,
+            last_tick: now,
+            last_hist: now,
+            smooth_cpu: 0.0,
+            smooth_ram: 0.0,
+            cpu_hist: [0.0; 28],
+            ram_hist: [0.0; 28],
+            smooth_bands: [0.0; 32],
+            peak_bands: [0.0; 32],
+            smooth_level: 0.0,
+        }
+    }
+}
+
+thread_local! {
+    static WIDGET_ANIM: std::cell::RefCell<WidgetAnimState> = std::cell::RefCell::new(WidgetAnimState::default());
+}
+
+pub fn widget_anim_snapshot() -> (f32, [f32; 28], [f32; 28], [f32; 32]) {
+    WIDGET_ANIM.with(|st| {
+        let s = st.borrow();
+        (s.start.elapsed().as_secs_f32(), s.cpu_hist, s.ram_hist, s.peak_bands)
+    })
+}
+
 #[derive(Clone, Copy)]
 enum ThemeDecor {
     None,
@@ -691,11 +733,11 @@ fn theme_palette(theme: crate::config::WidgetTheme) -> ThemePalette {
     use crate::config::WidgetTheme as T;
     match theme {
         T::Frost => ThemePalette {
-            bg: (0.07, 0.08, 0.12, 0.54),
-            fg: (0.98, 0.98, 1.0),
-            dim: (0.82, 0.86, 0.94),
-            border: (1.0, 1.0, 1.0, 0.20),
-            accent: (0.95, 0.39, 0.16),
+            bg: (0.04, 0.06, 0.10, 0.62),
+            fg: (0.96, 0.98, 1.0),
+            dim: (0.78, 0.88, 0.98),
+            border: (0.45, 0.82, 1.0, 0.36),
+            accent: (0.22, 0.74, 0.97),
             radius_mul: 1.0,
             decor: ThemeDecor::None,
         },
@@ -871,12 +913,58 @@ pub unsafe fn draw_widgets(
     h: f32,
     fonts: &WidgetFonts,
     cfg: &AppConfig,
-    audio: &AudioSnapshot,
-    stats: &SysStats,
+    audio_raw: &AudioSnapshot,
+    stats_raw: &SysStats,
     now_playing: &NowPlaying,
     weather: &WeatherInfo,
     edit_mode: bool,
 ) -> Vec<WidgetHitBox> {
+    let (stats, audio) = WIDGET_ANIM.with(|cell| {
+        let mut s = cell.borrow_mut();
+        let now = std::time::Instant::now();
+        let dt = now.duration_since(s.last_tick).as_secs_f32().clamp(0.001, 0.25);
+        s.last_tick = now;
+
+        // Smooth exponential interpolation for CPU/RAM & audio bands
+        let stat_alpha = (1.0 - (-dt * 8.0).exp()).clamp(0.05, 1.0);
+        s.smooth_cpu += (stats_raw.cpu_percent - s.smooth_cpu) * stat_alpha;
+        s.smooth_ram += (stats_raw.ram_percent - s.smooth_ram) * stat_alpha;
+
+        if now.duration_since(s.last_hist).as_secs_f32() >= 0.45 {
+            s.last_hist = now;
+            s.cpu_hist.copy_within(1.., 0);
+            s.cpu_hist[27] = stats_raw.cpu_percent;
+            s.ram_hist.copy_within(1.., 0);
+            s.ram_hist[27] = stats_raw.ram_percent;
+        }
+
+        let atk = (1.0 - (-dt * 28.0).exp()).clamp(0.15, 1.0);
+        let dec = (1.0 - (-dt * 9.0).exp()).clamp(0.05, 1.0);
+        let peak_dec = dt * 0.42;
+        for i in 0..32 {
+            let target = audio_raw.bands[i];
+            let k = if target > s.smooth_bands[i] { atk } else { dec };
+            s.smooth_bands[i] += (target - s.smooth_bands[i]) * k;
+            if s.smooth_bands[i] >= s.peak_bands[i] {
+                s.peak_bands[i] = s.smooth_bands[i];
+            } else {
+                s.peak_bands[i] = (s.peak_bands[i] - peak_dec).max(s.smooth_bands[i]);
+            }
+        }
+        let lvl_k = if audio_raw.level > s.smooth_level { atk } else { dec };
+        s.smooth_level += (audio_raw.level - s.smooth_level) * lvl_k;
+
+        let mut st_out = stats_raw.clone();
+        st_out.cpu_percent = s.smooth_cpu;
+        st_out.ram_percent = s.smooth_ram;
+
+        let mut au_out = audio_raw.clone();
+        au_out.bands = s.smooth_bands;
+        au_out.level = s.smooth_level;
+        (st_out, au_out)
+    });
+    let stats = &stats;
+    let audio = &audio;
     let wg = &cfg.widgets;
     let mut hit_boxes: Vec<WidgetHitBox> = Vec::new();
     let user_scale = wg.widget_scale.clamp(0.6, 1.8);
@@ -996,11 +1084,26 @@ pub unsafe fn draw_widgets(
             }
             let bw_px = if wg.widget_theme == crate::config::WidgetTheme::Brutalist { 2.0 * scale } else { 1.15 };
             rt.DrawRoundedRectangle(&rr, br, bw_px, None);
+            // Glossy top-edge specular glass shine
+            if r > 2.0 && (right - left) > r * 2.4 {
+                if let Ok(shine) = rt.CreateSolidColorBrush(&col_rgba(1.0, 1.0, 1.0, alpha * 0.26), None) {
+                    rt.DrawLine(
+                        D2D_POINT_2F { x: left + r * 0.75, y: top + 1.0 },
+                        D2D_POINT_2F { x: right - r * 0.75, y: top + 1.0 },
+                        &shine,
+                        1.1,
+                        None,
+                    );
+                }
+            }
         }
     };
 
     // Per-widget color override helper (creates crisp card with widget-specific Window/Frame if set!)
     let draw_card_for = |key: &str, left: f32, top: f32, right: f32, bottom: f32, base_r: f32| {
+        if wg.clock_transparent {
+            return;
+        }
         if let Some(ov) = wg.per_widget_colors.get(key) {
             if ov.window.is_some() || ov.frame.is_some() {
                 let r = (base_r * pal.radius_mul).min((bottom - top) * 0.48).min((right - left) * 0.48);
@@ -1084,10 +1187,57 @@ pub unsafe fn draw_widgets(
             let mon = months.get((st.wMonth as usize).saturating_sub(1)).copied().unwrap_or("");
             let date_str = format!("{}, {:02} {} {}", dow, st.wDay, mon, st.wYear);
 
-            let box_w = if wg.show_seconds { 430.0 * scale } else { 360.0 * scale };
-            let box_h = (if wg.show_greeting { 142.0 } else { 116.0 }) * scale;
+            let box_w = if wg.clock_transparent { 480.0 * scale } else if wg.show_seconds { 430.0 * scale } else { 360.0 * scale };
+            let box_h = (if wg.clock_transparent { 136.0 } else if wg.show_greeting { 142.0 } else { 116.0 }) * scale;
             let (x, y) = resolve_pos("clock", wg.clock_position, box_w, box_h, bottom_reserve);
-            if wg.show_clock && crate::engine::widget_art::draw_bespoke_clock(rt, wg.widget_theme, x, y, w_scale("clock"), alpha, &st, cfg, fonts, &mut hit_boxes) {
+            if wg.clock_transparent && wg.show_clock {
+                // Pure Transparent Typography Day + Date + Time (Rainmeter Mond style, zero box!)
+                let align = match wg.clock_position {
+                    CornerPosition::TopLeft | CornerPosition::BottomLeft => DWRITE_TEXT_ALIGNMENT_LEADING,
+                    CornerPosition::TopRight | CornerPosition::BottomRight => DWRITE_TEXT_ALIGNMENT_TRAILING,
+                    CornerPosition::Center => DWRITE_TEXT_ALIGNMENT_CENTER,
+                };
+                let c_fg_ov = fg_for("clock");
+                let c_wb = c_fg_ov.as_ref().unwrap_or(wb);
+                let c_ac_ov = ac_for("clock");
+                let c_ab = c_ac_ov.as_ref().unwrap_or(ab);
+                hit_boxes.push(WidgetHitBox { key: "clock", label: "Clock", x, y, w: box_w, h: box_h });
+
+                let full_days = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"];
+                let full_months = ["JANUARY", "FEBRUARY", "MARCH", "APRIL", "MAY", "JUNE", "JULY", "AUGUST", "SEPTEMBER", "OCTOBER", "NOVEMBER", "DECEMBER"];
+                let day_raw = full_days.get(st.wDayOfWeek as usize).copied().unwrap_or("TODAY");
+                let spaced_day: String = day_raw.chars().map(|ch| ch.to_string()).collect::<Vec<_>>().join(" ");
+                let mon_full = full_months.get((st.wMonth as usize).saturating_sub(1)).copied().unwrap_or("");
+                let full_date = format!("{:02} {}, {}", st.wDay, mon_full, st.wYear);
+
+                let dyn_day_fmt = fonts._dwrite.as_ref().and_then(|dw| {
+                    let wfont: Vec<u16> = wg.clock_font.encode_utf16().chain(std::iter::once(0)).collect();
+                    mk_font(dw, windows::core::PCWSTR(wfont.as_ptr()), w!("Bahnschrift"), DWRITE_FONT_WEIGHT_BOLD, 38.0 * scale)
+                });
+                let day_fmt = dyn_day_fmt.as_ref().unwrap_or(fc);
+                let _ = day_fmt.SetTextAlignment(align);
+                let _ = fd.SetTextAlignment(align);
+
+                let day_rc = D2D_RECT_F { left: x, top: y, right: x + box_w, bottom: y + 54.0 * scale };
+                if wg.text_shadow {
+                    draw_txt(&spaced_day, day_fmt, D2D_RECT_F { left: day_rc.left + 2.0 * scale, top: day_rc.top + 2.0 * scale, right: day_rc.right + 2.0 * scale, bottom: day_rc.bottom + 2.0 * scale }, sb);
+                }
+                draw_txt(&spaced_day, day_fmt, day_rc, c_wb);
+
+                if wg.show_date {
+                    let date_rc = D2D_RECT_F { left: x, top: y + 56.0 * scale, right: x + box_w, bottom: y + 82.0 * scale };
+                    if wg.text_shadow {
+                        draw_txt(&full_date, fd, D2D_RECT_F { left: date_rc.left + 1.5 * scale, top: date_rc.top + 1.5 * scale, right: date_rc.right + 1.5 * scale, bottom: date_rc.bottom + 1.5 * scale }, sb);
+                    }
+                    draw_txt(&full_date, fd, date_rc, c_ab);
+                }
+                let t_line = format!("-  {}  -", time_str);
+                let time_rc = D2D_RECT_F { left: x, top: y + 84.0 * scale, right: x + box_w, bottom: y + 114.0 * scale };
+                if wg.text_shadow {
+                    draw_txt(&t_line, fd, D2D_RECT_F { left: time_rc.left + 1.5 * scale, top: time_rc.top + 1.5 * scale, right: time_rc.right + 1.5 * scale, bottom: time_rc.bottom + 1.5 * scale }, sb);
+                }
+                draw_txt(&t_line, fd, time_rc, c_wb);
+            } else if wg.show_clock && crate::engine::widget_art::draw_bespoke_clock(rt, wg.widget_theme, x, y, w_scale("clock"), alpha, &st, cfg, fonts, &mut hit_boxes) {
                 // Rendered bespoke silhouette (Arch, 24h Ruler, Nixie Tubes, Casio LCD, or Terminal)!
             } else {
             let align = match wg.clock_position {
@@ -1106,6 +1256,27 @@ pub unsafe fn draw_widgets(
             let c_wb = c_fg_ov.as_ref().unwrap_or(wb);
             let c_ac_ov = ac_for("clock");
             let c_ab = c_ac_ov.as_ref().unwrap_or(ab);
+            // Smooth 60 FPS seconds progress hairline at bottom of clock
+            let sec_frac = ((st.wSecond as f32 + st.wMilliseconds as f32 / 1000.0) / 60.0).clamp(0.02, 1.0);
+            let bar_l = x - pad_in + 16.0 * scale;
+            let bar_r = x + box_w + pad_in - 16.0 * scale;
+            let bar_y = y + box_h + 1.0 * scale;
+            if let Ok(ref tr_br) = track {
+                let _ = rt.FillRoundedRectangle(
+                    &D2D1_ROUNDED_RECT {
+                        rect: D2D_RECT_F { left: bar_l, top: bar_y, right: bar_r, bottom: bar_y + 2.5 * scale },
+                        radiusX: 1.5 * scale, radiusY: 1.5 * scale,
+                    },
+                    tr_br,
+                );
+            }
+            let _ = rt.FillRoundedRectangle(
+                &D2D1_ROUNDED_RECT {
+                    rect: D2D_RECT_F { left: bar_l, top: bar_y, right: bar_l + (bar_r - bar_l) * sec_frac, bottom: bar_y + 2.5 * scale },
+                    radiusX: 1.5 * scale, radiusY: 1.5 * scale,
+                },
+                c_ab,
+            );
             hit_boxes.push(WidgetHitBox {
                 key: "clock",
                 label: "Clock",
@@ -1316,11 +1487,41 @@ pub unsafe fn draw_widgets(
             let cw = 264.0 * scale;
             let ch = 84.0 * scale;
             let (x, y) = resolve_pos("stats", wg.stats_position, cw, ch, bottom_reserve);
-            if crate::engine::widget_art::draw_bespoke_stats(rt, wg.widget_theme, x, y, w_scale("stats"), alpha, stats, fonts, &mut hit_boxes) {
+            if !wg.clock_transparent && crate::engine::widget_art::draw_bespoke_stats(rt, wg.widget_theme, x, y, w_scale("stats"), alpha, stats, fonts, &mut hit_boxes) {
                 // Rendered bespoke meters (Aura thermal capsules, Orbit ring gauges, or Pixel RPG bars)!
+            } else if wg.clock_transparent {
+                hit_boxes.push(WidgetHitBox { key: "stats", label: "System Stats", x, y, w: cw, h: 42.0 * scale });
+                let _ = fs.SetTextAlignment(DWRITE_TEXT_ALIGNMENT_LEADING);
+                let _ = fs.SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
+                let line = format!("CPU  {:.0}%   ·   RAM  {:.0}% ({:.1}/{:.0}G)", stats.cpu_percent, stats.ram_percent, stats.ram_used_gb, stats.ram_total_gb);
+                if let Ok(ref sb) = shadow {
+                    draw_txt(&line, fs, D2D_RECT_F { left: x + 1.5 * scale, top: y + 1.5 * scale, right: x + cw + 60.0 * scale, bottom: y + 32.0 * scale }, sb);
+                }
+                draw_txt(&line, fs, D2D_RECT_F { left: x, top: y, right: x + cw + 60.0 * scale, bottom: y + 30.0 * scale }, wb);
             } else {
             hit_boxes.push(WidgetHitBox { key: "stats", label: "System Stats", x, y, w: cw, h: ch });
             draw_card_for("stats", x, y, x + cw, y + ch, 14.0 * scale);
+
+            // Live 28-sample CPU sparkline wave in background
+            let (_, cpu_hist, _, _) = widget_anim_snapshot();
+            let sp_left = x + 14.0 * scale;
+            let sp_w = cw - 28.0 * scale;
+            let sp_base = y + 37.0 * scale;
+            let sp_h = 16.0 * scale;
+            let step = sp_w / 27.0;
+            if let Ok(sp_br) = rt.CreateSolidColorBrush(&col_rgba(ac[0], ac[1], ac[2], alpha * 0.34), None) {
+                for i in 0..27 {
+                    let v0 = (cpu_hist[i] / 100.0).clamp(0.0, 1.0);
+                    let v1 = (cpu_hist[i + 1] / 100.0).clamp(0.0, 1.0);
+                    rt.DrawLine(
+                        D2D_POINT_2F { x: sp_left + i as f32 * step, y: sp_base - v0 * sp_h },
+                        D2D_POINT_2F { x: sp_left + (i + 1) as f32 * step, y: sp_base - v1 * sp_h },
+                        &sp_br,
+                        1.4 * scale,
+                        None,
+                    );
+                }
+            }
 
             let _ = fs.SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
             let pad_x = 14.0 * scale;
@@ -1373,58 +1574,131 @@ pub unsafe fn draw_widgets(
         }
     }
 
-    // ── 4. Battery & Power Glass Pill ──
+    // ── 4. Battery & Power Glass Pill / Minimal Transparent Typography ──
     if wg.show_battery {
         if let (Some(ref fs), Ok(ref wb), Ok(ref db), Ok(ref _gb), Ok(ref _br), Ok(ref gr), Ok(ref am), Ok(ref rd)) =
             (&fonts.stats, &white, &dim, &glass, &border, &green, &amber, &red)
         {
-            let pw = 210.0 * scale;
-            let ph = 42.0 * scale;
-            let (x, y) = resolve_pos("battery", wg.battery_position, pw, ph, bottom_reserve);
-            hit_boxes.push(WidgetHitBox { key: "battery", label: "Battery", x, y, w: pw, h: ph });
-            draw_card_for("battery", x, y, x + pw, y + ph, 12.0 * scale);
-
-            let bx = x + 14.0 * scale;
-            let by = y + 13.0 * scale;
-            let bw = 28.0 * scale;
-            let bh = 16.0 * scale;
-            let body = D2D1_ROUNDED_RECT {
-                rect: D2D_RECT_F { left: bx, top: by, right: bx + bw, bottom: by + bh },
-                radiusX: 3.0 * scale, radiusY: 3.0 * scale,
-            };
-            rt.DrawRoundedRectangle(&body, db, 1.3 * scale, None);
-            rt.FillRectangle(
-                &D2D_RECT_F { left: bx + bw + 1.5 * scale, top: by + 4.5 * scale, right: bx + bw + 4.0 * scale, bottom: by + bh - 4.5 * scale },
-                db,
-            );
             let pct = if stats.has_battery { stats.battery_pct } else { 100 };
             let fbrush = if stats.charging || pct > 45 { gr } else if pct > 20 { am } else { rd };
-            let fw = ((bw - 5.0 * scale) * (pct as f32 / 100.0)).max(3.0 * scale);
-            rt.FillRoundedRectangle(
-                &D2D1_ROUNDED_RECT {
-                    rect: D2D_RECT_F { left: bx + 2.5 * scale, top: by + 2.5 * scale, right: bx + 2.5 * scale + fw, bottom: by + bh - 2.5 * scale },
-                    radiusX: 1.5 * scale, radiusY: 1.5 * scale,
-                },
-                fbrush,
-            );
+            if wg.clock_transparent {
+                let pw = 220.0 * scale;
+                let ph = 82.0 * scale;
+                let (x, y) = resolve_pos("battery", wg.battery_position, pw, ph, bottom_reserve);
+                hit_boxes.push(WidgetHitBox { key: "battery", label: "Battery", x, y, w: pw, h: ph });
+                let b_fg_ov = fg_for("battery");
+                let b_wb = b_fg_ov.as_ref().unwrap_or(wb);
 
-            let _ = fs.SetTextAlignment(DWRITE_TEXT_ALIGNMENT_LEADING);
-            let _ = fs.SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
-            let txt = if !stats.has_battery {
-                "AC POWER".to_string()
-            } else if stats.charging {
-                format!("{}%  ⚡ CHARGING", stats.battery_pct)
-            } else if stats.on_ac {
-                format!("{}%  PLUGGED", stats.battery_pct)
+                let status = if !stats.has_battery {
+                    "A C   P O W E R"
+                } else if stats.charging {
+                    "⚡  C H A R G I N G"
+                } else if stats.on_ac {
+                    "P L U G G E D   I N"
+                } else {
+                    "B A T T E R Y"
+                };
+
+                let dyn_pct_fmt = fonts._dwrite.as_ref().and_then(|dw| {
+                    let wfont: Vec<u16> = wg.clock_font.encode_utf16().chain(std::iter::once(0)).collect();
+                    mk_font(dw, windows::core::PCWSTR(wfont.as_ptr()), w!("Bahnschrift"), DWRITE_FONT_WEIGHT_BOLD, 34.0 * scale)
+                });
+                let pfmt = dyn_pct_fmt.as_ref().unwrap_or(fs);
+                let _ = pfmt.SetTextAlignment(DWRITE_TEXT_ALIGNMENT_LEADING);
+                let _ = pfmt.SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
+                let _ = fs.SetTextAlignment(DWRITE_TEXT_ALIGNMENT_LEADING);
+                let _ = fs.SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
+
+                let status_rc = D2D_RECT_F { left: x, top: y, right: x + pw, bottom: y + 18.0 * scale };
+                let pct_str = format!("{}%", pct);
+                let pct_rc = D2D_RECT_F { left: x, top: y + 14.0 * scale, right: x + pw, bottom: y + 58.0 * scale };
+                if let Ok(ref sb) = shadow {
+                    if wg.text_shadow {
+                        draw_txt(status, fs, D2D_RECT_F { left: status_rc.left + 1.2 * scale, top: status_rc.top + 1.2 * scale, right: status_rc.right + 1.2 * scale, bottom: status_rc.bottom + 1.2 * scale }, sb);
+                        draw_txt(&pct_str, pfmt, D2D_RECT_F { left: pct_rc.left + 2.0 * scale, top: pct_rc.top + 2.0 * scale, right: pct_rc.right + 2.0 * scale, bottom: pct_rc.bottom + 2.0 * scale }, sb);
+                    }
+                }
+                draw_txt(status, fs, status_rc, fbrush);
+                draw_txt(&pct_str, pfmt, pct_rc, b_wb);
+
+                // Minimal glowing 10-segment energy bar beneath percentage (zero outer box!)
+                let segs = 10usize;
+                let filled = ((pct as f32 / 100.0) * segs as f32).ceil() as usize;
+                let seg_w = 13.0 * scale;
+                let seg_h = 5.5 * scale;
+                let seg_gap = 4.5 * scale;
+                let seg_y = y + 64.0 * scale;
+                let (anim_t, _, _, _) = widget_anim_snapshot();
+                let pulse = if stats.charging { 0.72 + 0.28 * (anim_t * 3.8).sin() } else { 1.0 };
+                let glow_seg = if stats.charging {
+                    rt.CreateSolidColorBrush(&col_rgba(0.18, 0.85, 0.65, alpha * 0.92 * pulse), None).ok()
+                } else {
+                    None
+                };
+                for i in 0..segs {
+                    let sx = x + i as f32 * (seg_w + seg_gap);
+                    let rr = D2D1_ROUNDED_RECT {
+                        rect: D2D_RECT_F { left: sx, top: seg_y, right: sx + seg_w, bottom: seg_y + seg_h },
+                        radiusX: seg_h * 0.5,
+                        radiusY: seg_h * 0.5,
+                    };
+                    if i < filled {
+                        if let Some(ref gs) = glow_seg {
+                            rt.FillRoundedRectangle(&rr, gs);
+                        } else {
+                            rt.FillRoundedRectangle(&rr, fbrush);
+                        }
+                    } else if let Ok(ref tr_br) = track {
+                        rt.FillRoundedRectangle(&rr, tr_br);
+                    }
+                }
             } else {
-                format!("{}%  BATTERY", stats.battery_pct)
-            };
-            draw_txt(
-                &txt,
-                fs,
-                D2D_RECT_F { left: bx + bw + 12.0 * scale, top: y, right: x + pw - 10.0 * scale, bottom: y + ph },
-                wb,
-            );
+                let pw = 210.0 * scale;
+                let ph = 42.0 * scale;
+                let (x, y) = resolve_pos("battery", wg.battery_position, pw, ph, bottom_reserve);
+                hit_boxes.push(WidgetHitBox { key: "battery", label: "Battery", x, y, w: pw, h: ph });
+                draw_card_for("battery", x, y, x + pw, y + ph, 12.0 * scale);
+
+                let bx = x + 14.0 * scale;
+                let by = y + 13.0 * scale;
+                let bw = 28.0 * scale;
+                let bh = 16.0 * scale;
+                let body = D2D1_ROUNDED_RECT {
+                    rect: D2D_RECT_F { left: bx, top: by, right: bx + bw, bottom: by + bh },
+                    radiusX: 3.0 * scale, radiusY: 3.0 * scale,
+                };
+                rt.DrawRoundedRectangle(&body, db, 1.3 * scale, None);
+                rt.FillRectangle(
+                    &D2D_RECT_F { left: bx + bw + 1.5 * scale, top: by + 4.5 * scale, right: bx + bw + 4.0 * scale, bottom: by + bh - 4.5 * scale },
+                    db,
+                );
+                let fw = ((bw - 5.0 * scale) * (pct as f32 / 100.0)).max(3.0 * scale);
+                rt.FillRoundedRectangle(
+                    &D2D1_ROUNDED_RECT {
+                        rect: D2D_RECT_F { left: bx + 2.5 * scale, top: by + 2.5 * scale, right: bx + 2.5 * scale + fw, bottom: by + bh - 2.5 * scale },
+                        radiusX: 1.5 * scale, radiusY: 1.5 * scale,
+                    },
+                    fbrush,
+                );
+
+                let _ = fs.SetTextAlignment(DWRITE_TEXT_ALIGNMENT_LEADING);
+                let _ = fs.SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
+                let txt = if !stats.has_battery {
+                    "AC POWER".to_string()
+                } else if stats.charging {
+                    format!("{}%  ⚡ CHARGING", stats.battery_pct)
+                } else if stats.on_ac {
+                    format!("{}%  PLUGGED", stats.battery_pct)
+                } else {
+                    format!("{}%  BATTERY", stats.battery_pct)
+                };
+                draw_txt(
+                    &txt,
+                    fs,
+                    D2D_RECT_F { left: bx + bw + 12.0 * scale, top: y, right: x + pw - 10.0 * scale, bottom: y + ph },
+                    wb,
+                );
+            }
         }
     }
 
@@ -1436,7 +1710,7 @@ pub unsafe fn draw_widgets(
             let cw = 250.0 * scale;
             let ch = 196.0 * scale;
             let (x, y) = resolve_pos("calendar", wg.calendar_position, cw, ch, bottom_reserve);
-            if crate::engine::widget_art::draw_bespoke_calendar(rt, wg.widget_theme, x, y, w_scale("calendar"), alpha, &st, wg.week_starts_sunday, fonts, &mut hit_boxes) {
+            if !wg.clock_transparent && crate::engine::widget_art::draw_bespoke_calendar(rt, wg.widget_theme, x, y, w_scale("calendar"), alpha, &st, wg.week_starts_sunday, fonts, &mut hit_boxes) {
                 // Rendered bespoke calendar (Paper masking-tape × calendar or Pixel RPG inventory)!
             } else {
             hit_boxes.push(WidgetHitBox { key: "calendar", label: "Calendar", x, y, w: cw, h: ch });
@@ -1527,8 +1801,21 @@ pub unsafe fn draw_widgets(
             let nw = 320.0 * scale;
             let nh = 68.0 * scale;
             let (x, y) = resolve_pos("now_playing", wg.now_playing_position, nw, nh, bottom_reserve);
-            if crate::engine::widget_art::draw_bespoke_now_playing(rt, wg.widget_theme, x, y, w_scale("now_playing"), alpha, &st, audio, now_playing, fonts, &mut hit_boxes) {
+            if !wg.clock_transparent && crate::engine::widget_art::draw_bespoke_now_playing(rt, wg.widget_theme, x, y, w_scale("now_playing"), alpha, &st, audio, now_playing, fonts, &mut hit_boxes) {
                 // Rendered bespoke media player (Tube Cassette Deck or Blueprint 20-bar EQ)!
+            } else if wg.clock_transparent {
+                hit_boxes.push(WidgetHitBox { key: "now_playing", label: "Now Playing", x, y, w: nw, h: 42.0 * scale });
+                let _ = fd.SetTextAlignment(DWRITE_TEXT_ALIGNMENT_LEADING);
+                let _ = fd.SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
+                let line = if now_playing.artist.is_empty() {
+                    format!("♪  {}", now_playing.title)
+                } else {
+                    format!("♪  {}  —  {}", now_playing.title, now_playing.artist)
+                };
+                if let Ok(ref sb) = shadow {
+                    draw_txt(&line, fd, D2D_RECT_F { left: x + 1.5 * scale, top: y + 1.5 * scale, right: x + nw + 80.0 * scale, bottom: y + 36.0 * scale }, sb);
+                }
+                draw_txt(&line, fd, D2D_RECT_F { left: x, top: y, right: x + nw + 80.0 * scale, bottom: y + 34.0 * scale }, wb);
             } else {
             hit_boxes.push(WidgetHitBox { key: "now_playing", label: "Now Playing", x, y, w: nw, h: nh });
             draw_card_for("now_playing", x, y, x + nw, y + nh, 15.0 * scale);
@@ -1537,7 +1824,32 @@ pub unsafe fn draw_widgets(
                 point: D2D_POINT_2F { x: x + 22.0 * scale, y: y + nh * 0.5 },
                 radiusX: 6.0 * scale, radiusY: 6.0 * scale,
             };
+            if now_playing.playing {
+                if let Ok(glow_br) = rt.CreateSolidColorBrush(&col_rgba(ac[0], ac[1], ac[2], alpha * 0.28), None) {
+                    let (anim_t, _, _, _) = widget_anim_snapshot();
+                    let pr = (9.5 + 2.5 * (anim_t * 3.5).sin()) * scale;
+                    rt.FillEllipse(&D2D1_ELLIPSE { point: dot.point, radiusX: pr, radiusY: pr }, &glow_br);
+                }
+            }
             rt.FillEllipse(&dot, if now_playing.playing { ab } else { db });
+
+            // Dynamic Island style live 6-bar mini equalizer on right
+            if now_playing.playing {
+                let eq_x = x + nw - 46.0 * scale;
+                let eq_base = y + nh * 0.5 + 10.0 * scale;
+                for b in 0..6 {
+                    let lvl = audio.bands[(b * 4).min(31)].clamp(0.14, 1.0);
+                    let bh = lvl * 20.0 * scale;
+                    let bx = eq_x + b as f32 * 5.2 * scale;
+                    rt.FillRoundedRectangle(
+                        &D2D1_ROUNDED_RECT {
+                            rect: D2D_RECT_F { left: bx, top: eq_base - bh, right: bx + 3.2 * scale, bottom: eq_base },
+                            radiusX: 1.6 * scale, radiusY: 1.6 * scale,
+                        },
+                        ab,
+                    );
+                }
+            }
 
             let trunc = |s: &str, max_ch: usize| -> String {
                 let mut chars = s.chars();
@@ -1576,7 +1888,7 @@ pub unsafe fn draw_widgets(
             let ww = 228.0 * scale;
             let wh = 76.0 * scale;
             let (x, y) = resolve_pos("weather", wg.weather_position, ww, wh, bottom_reserve);
-            if crate::engine::widget_art::draw_bespoke_weather(rt, wg.widget_theme, x, y, w_scale("weather"), alpha, &st, weather, &wg.weather_city, fonts, &mut hit_boxes) {
+            if !wg.clock_transparent && crate::engine::widget_art::draw_bespoke_weather(rt, wg.widget_theme, x, y, w_scale("weather"), alpha, &st, weather, &wg.weather_city, fonts, &mut hit_boxes) {
                 // Rendered bespoke weather (Aura sky sphere, Paper Polaroid sky, or Blueprint sun arc)!
             } else {
             hit_boxes.push(WidgetHitBox { key: "weather", label: "Weather", x, y, w: ww, h: wh });
@@ -1674,15 +1986,18 @@ pub unsafe fn draw_widgets(
         }
     }
 
-    // ── 9. Real-Time Audio Visualizer (Bars or MirrorCenter) ──
+    // ── 9. Real-Time Audio Visualizer (Bars or MirrorCenter + Peak-Hold Caps) ──
     if wg.show_audio_bars && audio.level > 0.005 {
         if let Ok(ref ab) = &accent {
+            let (_, _, _, peak_bands) = widget_anim_snapshot();
+            let peak_br = rt.CreateSolidColorBrush(&col_rgba(1.0, 1.0, 1.0, alpha * 0.85), None);
             let total_w = (w * 0.60).min(900.0 * scale);
             let start_x = (w - total_w) * 0.5;
             let base_y = h - (h * 0.042).clamp(26.0, 56.0);
             let slot = total_w / NUM_BANDS as f32;
             let bar_w = (slot * 0.62).max(4.0);
             let max_bar_h = (h * 0.14).clamp(64.0, 185.0);
+            let cap_h = (3.0 * scale).max(2.0);
 
             match wg.audio_style {
                 AudioVizStyle::Bars => {
@@ -1697,6 +2012,16 @@ pub unsafe fn draw_widgets(
                             },
                             ab,
                         );
+                        if let Ok(ref pb) = peak_br {
+                            let ph = peak_bands[i].clamp(0.03, 1.0) * max_bar_h;
+                            rt.FillRoundedRectangle(
+                                &D2D1_ROUNDED_RECT {
+                                    rect: D2D_RECT_F { left: bx, top: base_y - ph - cap_h - 2.0, right: bx + bar_w, bottom: base_y - ph - 2.0 },
+                                    radiusX: cap_h * 0.5, radiusY: cap_h * 0.5,
+                                },
+                                pb,
+                            );
+                        }
                     }
                 }
                 AudioVizStyle::MirrorCenter => {
@@ -1722,6 +2047,23 @@ pub unsafe fn draw_widgets(
                             },
                             ab,
                         );
+                        if let Ok(ref pb) = peak_br {
+                            let ph = peak_bands[i].clamp(0.03, 1.0) * max_bar_h;
+                            rt.FillRoundedRectangle(
+                                &D2D1_ROUNDED_RECT {
+                                    rect: D2D_RECT_F { left: center + off, top: base_y - ph - cap_h - 2.0, right: center + off + bw, bottom: base_y - ph - 2.0 },
+                                    radiusX: cap_h * 0.5, radiusY: cap_h * 0.5,
+                                },
+                                pb,
+                            );
+                            rt.FillRoundedRectangle(
+                                &D2D1_ROUNDED_RECT {
+                                    rect: D2D_RECT_F { left: center - off - bw, top: base_y - ph - cap_h - 2.0, right: center - off, bottom: base_y - ph - 2.0 },
+                                    radiusX: cap_h * 0.5, radiusY: cap_h * 0.5,
+                                },
+                                pb,
+                            );
+                        }
                     }
                 }
             }
@@ -1734,6 +2076,11 @@ pub unsafe fn draw_widgets(
             let dim_bg = rt.CreateSolidColorBrush(&col_rgba(0.03, 0.04, 0.06, 0.22), None);
             if let Ok(ref dbg) = dim_bg {
                 rt.FillRectangle(&D2D_RECT_F { left: 0.0, top: 0.0, right: w, bottom: h }, dbg);
+            }
+            // Center alignment guide lines for magnetic snapping
+            if let Ok(ref guide_br) = rt.CreateSolidColorBrush(&col_rgba(1.0, 1.0, 1.0, 0.14), None) {
+                rt.DrawLine(D2D_POINT_2F { x: w * 0.5, y: 0.0 }, D2D_POINT_2F { x: w * 0.5, y: h }, guide_br, 1.0, None);
+                rt.DrawLine(D2D_POINT_2F { x: 0.0, y: h * 0.5 }, D2D_POINT_2F { x: w, y: h * 0.5 }, guide_br, 1.0, None);
             }
             for hb in &hit_boxes {
                 let rr = D2D1_ROUNDED_RECT {

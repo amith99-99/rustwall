@@ -307,6 +307,9 @@ pub struct SavedArrangement {
 fn default_true() -> bool {
     true
 }
+fn default_clock_font() -> String {
+    "Bahnschrift".to_string()
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
@@ -318,6 +321,10 @@ pub struct WidgetConfig {
     pub show_seconds: bool,
     pub clock_style: ClockStyle,
     pub clock_position: CornerPosition,
+    #[serde(default)]
+    pub clock_transparent: bool,
+    #[serde(default = "default_clock_font")]
+    pub clock_font: String,
     pub show_analog_clock: bool,
     pub analog_position: CornerPosition,
     pub show_system_stats: bool,
@@ -370,6 +377,8 @@ impl Default for WidgetConfig {
             show_seconds: false,
             clock_style: ClockStyle::GlassCard,
             clock_position: CornerPosition::TopRight,
+            clock_transparent: true,
+            clock_font: default_clock_font(),
             show_analog_clock: false,
             analog_position: CornerPosition::BottomRight,
             show_system_stats: true,

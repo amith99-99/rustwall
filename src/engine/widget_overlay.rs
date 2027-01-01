@@ -122,8 +122,17 @@ unsafe extern "system" fn widget_wnd_proc(
                 if let Some(key) = st.dragging_key {
                     let denom_x = (st.surf_w - st.drag_w).max(1.0);
                     let denom_y = (st.surf_h - st.drag_h).max(1.0);
-                    let nx = ((mx - st.grab_dx) / denom_x).clamp(0.0, 1.0);
-                    let ny = ((my - st.grab_dy) / denom_y).clamp(0.0, 1.0);
+                    let mut nx = ((mx - st.grab_dx) / denom_x).clamp(0.0, 1.0);
+                    let mut ny = ((my - st.grab_dy) / denom_y).clamp(0.0, 1.0);
+                    // Magnetic snap to center & clean outer margins
+                    for &snap in &[0.03_f32, 0.5, 0.97] {
+                        if (nx - snap).abs() < 0.015 {
+                            nx = snap;
+                        }
+                        if (ny - snap).abs() < 0.015 {
+                            ny = snap;
+                        }
+                    }
                     Some((key, nx, ny))
                 } else {
                     None
@@ -361,17 +370,19 @@ impl WidgetOverlay {
         weather: &WeatherInfo,
         force: bool,
     ) {
-        // Smart CPU-friendly refresh interval
+        // Smart CPU-friendly refresh interval (60 FPS for active animations, 30 FPS for telemetry, 2 FPS idle)
         let min_interval = if self.edit_mode {
             Duration::from_millis(16) // ultra-responsive 60 FPS dragging!
-        } else if (cfg.widgets.show_audio_bars && audio.level > 0.005)
-            || (cfg.widgets.music_mode && now_playing.playing)
+        } else if (cfg.widgets.show_audio_bars && audio.level > 0.003)
+            || ((cfg.widgets.music_mode || cfg.widgets.show_now_playing) && now_playing.playing)
+            || cfg.widgets.show_analog_clock
+            || cfg.widgets.show_seconds
         {
-            Duration::from_millis(33) // ~30 FPS for live music bars / spinning vinyl
-        } else if cfg.widgets.show_analog_clock || cfg.widgets.show_seconds {
-            Duration::from_millis(200) // ~5 FPS smooth second hand
+            Duration::from_millis(16) // silky 60 FPS for live visualizer, vinyl, second hand, media pill
+        } else if cfg.widgets.show_weather || cfg.widgets.show_system_stats {
+            Duration::from_millis(33) // smooth 30 FPS for animated weather & telemetry sparklines
         } else {
-            Duration::from_millis(1000) // 1 FPS for clock/stats/calendar/battery/media/weather
+            Duration::from_millis(500) // 2 FPS for static clock/calendar/battery
         };
         if !force && self.last_draw.elapsed() < min_interval {
             return;
@@ -379,12 +390,6 @@ impl WidgetOverlay {
         self.last_draw = Instant::now();
 
         unsafe {
-            // Clear DIB to full transparent (0,0,0,0)
-            let byte_len = (self.width as usize) * (self.height as usize) * 4;
-            if !self.bits.is_null() {
-                std::ptr::write_bytes(self.bits, 0, byte_len);
-            }
-
             let rc = RECT {
                 left: 0,
                 top: 0,
@@ -435,6 +440,7 @@ impl WidgetOverlay {
             // Check non-zero pixels rendered into DIB
             static LOGGED_ONCE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
             if !LOGGED_ONCE.swap(true, std::sync::atomic::Ordering::Relaxed) {
+                let byte_len = (self.width as usize) * (self.height as usize) * 4;
                 let slice = std::slice::from_raw_parts(self.bits, byte_len);
                 let nonzero = slice.chunks_exact(4).filter(|p| p[3] > 0).count();
                 crate::engine::log_line(&format!("WidgetOverlay EndDraw={end_res:?} nonzero_alpha_px={nonzero}"));
