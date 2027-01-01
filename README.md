@@ -9,12 +9,20 @@ Built for **near-zero RAM overhead**, **smooth 60 FPS GPU rendering**, and **uni
 ## Download & Install (Windows 10/11)
 
 Grab the latest release from [GitHub Releases](https://github.com/amith99-99/rustwall/releases/latest):
-- **`RustWall-Setup-v2.2.1.exe`** — Recommended installer (Start Menu, Desktop shortcut, optional Start with Windows, clean uninstaller)
+- **`RustWall-Setup-v2.3.0.exe`** — Recommended installer (Start Menu, Desktop shortcut, optional Start with Windows, clean uninstaller)
 - **`RustWall.exe`** — Standalone portable executable
 
 ---
 
-## What's New in v2.2.1
+## What's New in v2.3.0
+- **Live Animated Video Wallpaper Catalogs (Zero API Key!)**:
+  - **MotionBGs Live** (`motionbgs.com`) — Searchable 4K/HD animated `.mp4` wallpapers with 1-click download & apply!
+  - **Wallsflow Live** (`wallsflow.com`) — Curated live `.mp4` wallpapers with category filters (`All`, `Anime`, `Cars`, `Nature`, `Space`, `Winter`).
+- **True Infinite Scroll + Dense Grid** — Edge-to-edge 16:9 widescreen tiles (5–6 columns), smooth scroll-to-load-more (`48 → 96 → 144 → 200+` wallpapers with no scroll jump!), auto-fill burst on initial load, and live `{N} shown` counter!
+- **Resolution Filter & Hide Anime** — Filter Wallhaven by `Any`, `1080p+`, `1440p+`, `4K+`, or `Ultrawide`, plus a 1-click `Hide Anime` toggle.
+- **MP4 Live Download Support** — Discover downloads up to `120 MB` `.mp4`/`.webm`/`.mov` files straight into your library and starts hardware-decoded playback with desktop widgets!
+
+## Previously in v2.2.1
 - **Fixed infinite `Loading…` loop in Discover** when a search returns 0 results (e.g., filtered out by SFW-only mode).
 - **Fixed portable auto-updater** — Portable `RustWall.exe` now updates itself in-place instead of silently installing a second copy in `%LOCALAPPDATA%\Programs\RustWall`.
 - Uses dynamic `RustWall/<version>` User-Agent for online catalog requests.

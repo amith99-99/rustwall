@@ -57,6 +57,8 @@ struct UiMsg {
     #[serde(default)]
     category: Option<String>,
     #[serde(default)]
+    resolution: Option<String>,
+    #[serde(default)]
     page: Option<u32>,
     #[serde(default)]
     item: Option<DiscoverItem>,
@@ -414,12 +416,15 @@ pub fn run_ui() {
                         let query = msg.query.unwrap_or_default();
                         let sort = msg.sort.unwrap_or_else(|| "top".to_string());
                         let cat = msg.category.unwrap_or_else(|| "all".to_string());
+                        let res_filter = msg.resolution.unwrap_or_else(|| "any".to_string());
                         let page = msg.page.unwrap_or(1);
                         let pexels_key = cfg.api_keys.pexels_key.clone();
                         let unsplash_key = cfg.api_keys.unsplash_key.clone();
                         let p = proxy_disc.clone();
                         std::thread::spawn(move || {
                             let res = match source.as_str() {
+                                "motionbgs" => discover::search_motionbgs(&query, page),
+                                "wallsflow" => discover::fetch_wallsflow(&cat, page),
                                 "openverse" => discover::search_openverse(&query, page),
                                 "wikimedia" => discover::fetch_wikimedia_featured(page),
                                 "nasa" => discover::search_nasa_images(&query, page),
@@ -427,7 +432,7 @@ pub fn run_ui() {
                                 "picsum" => discover::fetch_picsum(page),
                                 "pexels" => discover::search_pexels(&query, &pexels_key, page),
                                 "unsplash" => discover::search_unsplash(&query, &unsplash_key, page),
-                                _ => discover::search_wallhaven(&query, &sort, &cat, page),
+                                _ => discover::search_wallhaven(&query, &sort, &cat, &res_filter, page),
                             };
                             let _ = p.send_event(UserEvent::DiscoverResult(res));
                         });

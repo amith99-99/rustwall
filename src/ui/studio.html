@@ -511,6 +511,125 @@
     color: var(--text-3);
   }
 
+  /* ── DENSE DISCOVER GALLERY + INFINITE SCROLL ── */
+  .disc-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
+    gap: 8px;
+  }
+  .disc-tile {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #0e1017;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    cursor: pointer;
+    transition: transform 0.2s var(--ease), border-color 0.18s var(--ease), box-shadow 0.2s var(--ease);
+  }
+  .disc-tile:hover {
+    transform: scale(1.025);
+    border-color: rgba(241, 100, 42, 0.72);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
+    z-index: 3;
+  }
+  .disc-tile img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.35s var(--ease);
+  }
+  .disc-tile:hover img { transform: scale(1.05); }
+  .disc-tile-scrim {
+    position: absolute;
+    inset: auto 0 0 0;
+    padding: 18px 8px 6px;
+    background: linear-gradient(180deg, transparent 0%, rgba(6, 7, 10, 0.86) 100%);
+    pointer-events: none;
+  }
+  .disc-tile-title {
+    font-size: 11px;
+    font-weight: 600;
+    color: #f4f5f8;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+  }
+  .disc-badge-mp4 {
+    position: absolute;
+    top: 6px;
+    left: 6px;
+    padding: 2px 6px;
+    border-radius: 6px;
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    background: rgba(241, 100, 42, 0.92);
+    color: #fff;
+    box-shadow: 0 2px 8px rgba(241, 100, 42, 0.45);
+    pointer-events: none;
+  }
+  .disc-badge-res {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    padding: 2px 6px;
+    border-radius: 6px;
+    font-size: 9.5px;
+    font-weight: 600;
+    background: rgba(8, 10, 14, 0.72);
+    backdrop-filter: blur(8px);
+    color: rgba(255, 255, 255, 0.92);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    pointer-events: none;
+  }
+  .disc-select {
+    height: 30px;
+    padding: 0 10px;
+    border-radius: 99px;
+    border: 1px solid var(--hairline);
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 11.5px;
+    font-weight: 500;
+    outline: none;
+    cursor: pointer;
+  }
+  .disc-select option { background: #141720; color: #fff; }
+  .disc-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11.5px;
+    color: var(--text-2);
+    cursor: pointer;
+    user-select: none;
+    padding: 0 6px;
+  }
+  .disc-check input { accent-color: var(--accent); cursor: pointer; }
+  .disc-count {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-3);
+    font-variant-numeric: tabular-nums;
+    padding: 4px 10px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--hairline);
+  }
+  .disc-footer {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 20px 0 14px;
+    color: var(--text-3);
+    font-size: 12px;
+  }
+
   /* ── WALLPAPER GALLERY GRID ── */
   .grid {
     display: grid;
@@ -1080,7 +1199,7 @@
       <img id="brandLogo" alt="RustWall" />
       <div>
         <div class="brand-title">RustWall</div>
-        <div class="brand-sub" id="brandVer">Studio v2.2.1</div>
+        <div class="brand-sub" id="brandVer">Studio v2.3.0</div>
       </div>
     </div>
 
@@ -1295,10 +1414,15 @@ let DISCOVER_SOURCE = 'wallhaven';
 let DISCOVER_QUERY = '';
 let DISCOVER_SORT = 'top';
 let DISCOVER_CAT = 'all';
+let DISCOVER_RES = 'any';
+let DISCOVER_HIDE_ANIME = false;
 let DISCOVER_PAGE = 1;
 let DISCOVER_APPEND = false;
 let DISCOVER_LOADING = false;
+let DISCOVER_END = false;
+let DISCOVER_AUTO_BURST = 0;
 let DISCOVER_ERR = '';
+let DISCOVER_SCROLL_BOUND = false;
 let TRY_PREV_ID = null;
 let TRY_SECONDS = 0;
 let TRY_TIMER = null;
@@ -1341,33 +1465,162 @@ window.__RUSTWALL_UPDATE_STATUS__ = function(res) {
   if (CURRENT_TAB === 'about') render();
 };
 
+function discCanPaginate(src) {
+  return ['wallhaven', 'motionbgs', 'wallsflow', 'openverse', 'wikimedia', 'nasa', 'picsum', 'pexels', 'unsplash'].includes(src);
+}
+
+function discTileHtml(it, idx) {
+  const isVid = it.ext === 'mp4' || it.ext === 'webm' || it.ext === 'mov';
+  const lbl = it.resolution ? `${it.title} (${it.resolution})` : it.title;
+  return `
+    <article class="disc-tile" data-didx="${idx}" title="${escapeAttr(it.source + ' · Click to download & apply')}">
+      <img src="${escapeAttr(it.thumb_url)}" loading="lazy" alt="${escapeAttr(it.title)}"/>
+      ${isVid ? `<span class="disc-badge-mp4">LIVE MP4</span>` : ''}
+      ${it.resolution ? `<span class="disc-badge-res">${escapeHtml(it.resolution)}</span>` : ''}
+      <div class="disc-tile-scrim">
+        <div class="disc-tile-title">${escapeHtml(lbl)}</div>
+      </div>
+    </article>
+  `;
+}
+
+function bindDiscTiles(scope) {
+  scope.querySelectorAll('[data-didx]').forEach(c => {
+    if (c.dataset.bound) return;
+    c.dataset.bound = '1';
+    c.onclick = () => {
+      const item = DISCOVER_ITEMS[parseInt(c.dataset.didx)];
+      if (!item) return;
+      toast((item.ext === 'mp4' ? 'Downloading live MP4: ' : 'Downloading ') + item.title + '…');
+      post('discover_download', { item });
+    };
+  });
+}
+
+function effectiveDiscCat() {
+  if (DISCOVER_SOURCE === 'wallhaven' && DISCOVER_HIDE_ANIME) return 'general';
+  return DISCOVER_CAT;
+}
+
+function updateDiscFooterAndCount() {
+  const cnt = document.getElementById('discCount');
+  if (cnt) cnt.textContent = DISCOVER_ITEMS.length + ' shown';
+  const status = document.getElementById('discLoadStatus');
+  if (status) {
+    status.textContent = DISCOVER_LOADING
+      ? 'Loading more wallpapers…'
+      : (DISCOVER_END ? 'End of current results' : 'Scroll down to auto-load more');
+  }
+  const more = document.getElementById('discMoreBtn');
+  if (more) {
+    more.style.display = (!DISCOVER_END && discCanPaginate(DISCOVER_SOURCE) && DISCOVER_ITEMS.length > 0) ? 'inline-flex' : 'none';
+    more.textContent = DISCOVER_LOADING ? 'Loading more…' : 'Load More';
+    more.disabled = DISCOVER_LOADING;
+  }
+  const go = document.getElementById('discGoBtn');
+  if (go) go.textContent = DISCOVER_LOADING ? 'Loading…' : 'Search';
+}
+
+function loadNextDiscoverPage() {
+  if (DISCOVER_LOADING || DISCOVER_END || !discCanPaginate(DISCOVER_SOURCE)) return;
+  if (DISCOVER_SOURCE === 'motionbgs' && DISCOVER_QUERY.trim().length > 0) {
+    DISCOVER_END = true;
+    updateDiscFooterAndCount();
+    return;
+  }
+  DISCOVER_APPEND = true;
+  DISCOVER_PAGE += 1;
+  DISCOVER_LOADING = true;
+  updateDiscFooterAndCount();
+  post('discover_search', {
+    source: DISCOVER_SOURCE,
+    query: DISCOVER_QUERY,
+    sort: DISCOVER_SORT,
+    category: effectiveDiscCat(),
+    resolution: DISCOVER_RES,
+    page: DISCOVER_PAGE
+  });
+}
+
+function bindDiscoverScroll() {
+  if (DISCOVER_SCROLL_BOUND) return;
+  const scroller = document.querySelector('.content');
+  if (!scroller) return;
+  DISCOVER_SCROLL_BOUND = true;
+  scroller.addEventListener('scroll', () => {
+    if (CURRENT_TAB !== 'discover' || DISCOVER_LOADING || DISCOVER_END || DISCOVER_ITEMS.length === 0) return;
+    if (scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 600) {
+      loadNextDiscoverPage();
+    }
+  }, { passive: true });
+}
+
 window.__RUSTWALL_DISCOVER__ = function(res) {
   DISCOVER_LOADING = false;
+  const wasAppend = DISCOVER_APPEND;
+  DISCOVER_APPEND = false;
+
   if (res.ok) {
     const incoming = res.items || [];
-    if (DISCOVER_APPEND) {
+    if (wasAppend) {
       const seen = new Set(DISCOVER_ITEMS.map(x => x.id));
-      let added = 0;
+      const addedItems = [];
       for (const it of incoming) {
         if (!seen.has(it.id)) {
-          DISCOVER_ITEMS.push(it);
-          added++;
+          seen.add(it.id);
+          addedItems.push(it);
         }
       }
-      if (added === 0) toast('No more wallpapers found for this query.');
+      if (addedItems.length === 0) {
+        DISCOVER_END = true;
+      } else {
+        const startIdx = DISCOVER_ITEMS.length;
+        DISCOVER_ITEMS.push(...addedItems);
+        const grid = document.getElementById('discGrid');
+        if (CURRENT_TAB === 'discover' && grid) {
+          const frag = document.createElement('div');
+          frag.innerHTML = addedItems.map((it, i) => discTileHtml(it, startIdx + i)).join('');
+          while (frag.firstElementChild) grid.appendChild(frag.firstElementChild);
+          bindDiscTiles(grid);
+          updateDiscFooterAndCount();
+          // Continue auto-burst smoothly until initial gallery feels rich & full
+          const targetBurst = DISCOVER_SOURCE === 'wallsflow' ? 2 : 1;
+          if (DISCOVER_AUTO_BURST < targetBurst && !DISCOVER_END && discCanPaginate(DISCOVER_SOURCE)) {
+            DISCOVER_AUTO_BURST++;
+            setTimeout(() => { if (CURRENT_TAB === 'discover' && !DISCOVER_LOADING && !DISCOVER_END) loadNextDiscoverPage(); }, 180);
+          }
+          return;
+        }
+      }
       DISCOVER_ERR = '';
     } else {
       DISCOVER_ITEMS = incoming;
+      DISCOVER_END = incoming.length === 0 || !discCanPaginate(DISCOVER_SOURCE) || (DISCOVER_SOURCE === 'motionbgs' && DISCOVER_QUERY.trim().length > 0);
       DISCOVER_ERR = incoming.length === 0
         ? 'No wallpapers found for this search (SFW-only filter is active). Try another keyword or tap a quick tag!'
         : '';
+      // Auto-load next page right away for dense initial scroll feel (48+ Wallhaven / 36+ live MP4s!)
+      const targetBurst = DISCOVER_SOURCE === 'wallsflow' ? 2 : 1;
+      if (CURRENT_TAB === 'discover' && incoming.length > 0 && !DISCOVER_END && DISCOVER_AUTO_BURST < targetBurst) {
+        render();
+        DISCOVER_AUTO_BURST++;
+        setTimeout(() => { if (CURRENT_TAB === 'discover' && !DISCOVER_LOADING && !DISCOVER_END) loadNextDiscoverPage(); }, 180);
+        return;
+      }
     }
   } else {
-    if (!DISCOVER_APPEND) DISCOVER_ITEMS = [];
-    DISCOVER_ERR = res.error || 'Could not load catalog';
+    if (!wasAppend) {
+      DISCOVER_ITEMS = [];
+      DISCOVER_ERR = res.error || 'Could not load catalog';
+    } else {
+      DISCOVER_END = true;
+      toast(res.error || 'Could not load more items');
+    }
   }
-  DISCOVER_APPEND = false;
-  if (CURRENT_TAB === 'discover') render();
+  if (CURRENT_TAB === 'discover') {
+    if (wasAppend && document.getElementById('discGrid')) updateDiscFooterAndCount();
+    else render();
+  }
 };
 
 window.__RUSTWALL_THUMB__ = function(id, url) {
@@ -1888,14 +2141,25 @@ function renderInspector() {
 }
 
 function renderDiscover(root) {
+  bindDiscoverScroll();
   if (!DISCOVER_LOADING && DISCOVER_ITEMS.length === 0 && !DISCOVER_ERR) {
     DISCOVER_LOADING = true;
     DISCOVER_PAGE = 1;
     DISCOVER_APPEND = false;
-    post('discover_search', { source: DISCOVER_SOURCE, query: DISCOVER_QUERY, sort: DISCOVER_SORT, category: DISCOVER_CAT, page: 1 });
+    DISCOVER_END = false;
+    DISCOVER_AUTO_BURST = 0;
+    post('discover_search', {
+      source: DISCOVER_SOURCE,
+      query: DISCOVER_QUERY,
+      sort: DISCOVER_SORT,
+      category: effectiveDiscCat(),
+      resolution: DISCOVER_RES,
+      page: 1
+    });
   }
   const keys = STATE.cfg.api_keys || { pexels_key: '', unsplash_key: '' };
   const extSites = [
+    ['Steam Workshop', 'https://steamcommunity.com/app/431960/workshop/'],
     ['Pexels 8K', 'https://www.pexels.com/search/8k%20wallpaper/'],
     ['Unsplash 8K', 'https://unsplash.com/s/photos/8k-wallpaper'],
     ['4KWallpapers 8K', 'https://4kwallpapers.com/8k-wallpapers/'],
@@ -1904,56 +2168,79 @@ function renderDiscover(root) {
     ['Magnific 8K', 'https://www.magnific.com/free-photos-vectors/8k-wallpaper'],
   ];
   const quickTags = ['8k', 'cyberpunk', 'dark amoled', 'nature', 'mountains', 'space', 'cars', 'anime', 'minimal', 'sunset'];
-  const needsSearch = ['wallhaven', 'openverse', 'nasa', 'pexels', 'unsplash'].includes(DISCOVER_SOURCE);
-  const canLoadMore = ['wallhaven', 'openverse', 'wikimedia', 'nasa', 'picsum', 'pexels', 'unsplash'].includes(DISCOVER_SOURCE);
+  const needsSearch = ['wallhaven', 'motionbgs', 'openverse', 'nasa', 'pexels', 'unsplash'].includes(DISCOVER_SOURCE);
+  const canLoadMore = discCanPaginate(DISCOVER_SOURCE);
 
   root.innerHTML = `
-    <div class="page-header">
-      <div class="page-title">Discover Free 4K / 8K Wallpapers</div>
-      <div class="page-sub">Millions of free wallpapers across <b>6 zero-key live catalogs</b> + optional official Pexels &amp; Unsplash APIs!</div>
-    </div>
-
-    <div class="settings-group" style="padding:14px 16px;display:flex;flex-direction:column;gap:12px">
-      <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+    <div class="settings-group" style="padding:12px 14px;display:flex;flex-direction:column;gap:10px;margin-bottom:12px">
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
         <div class="seg" style="flex-wrap:wrap">
-          ${[['wallhaven','Wallhaven'],['openverse','Openverse (800M+)'],['wikimedia','Wikimedia 8K'],['bing','Bing 4K'],['nasa','NASA Space'],['picsum','Picsum'],['pexels','Pexels API'],['unsplash','Unsplash API']].map(([k,l])=>
+          ${[
+            ['wallhaven','Wallhaven'],
+            ['motionbgs','MotionBGs Live'],
+            ['wallsflow','Wallsflow Live'],
+            ['openverse','Openverse (800M+)'],
+            ['wikimedia','Wikimedia 8K'],
+            ['bing','Bing 4K'],
+            ['nasa','NASA Live'],
+            ['picsum','Picsum'],
+            ['pexels','Pexels API'],
+            ['unsplash','Unsplash API']
+          ].map(([k,l])=>
             `<button class="${DISCOVER_SOURCE===k?'active':''}" data-dsrc="${k}">${l}</button>`
           ).join('')}
         </div>
-        <button class="btn-primary" id="discGoBtn" style="margin-left:auto">${DISCOVER_LOADING ? 'Loading…' : 'Refresh'}</button>
+        <span class="disc-count" id="discCount" style="margin-left:auto">${DISCOVER_ITEMS.length} shown</span>
+      </div>
+
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+        ${needsSearch ? `
+          <input class="search-input" id="discSearch" style="max-width:240px;height:30px;padding:0 12px" placeholder="Search 4K, cyberpunk, cars, anime…" value="${escapeAttr(DISCOVER_QUERY)}"/>
+        ` : ''}
+        <button class="btn-primary" id="discGoBtn" style="height:30px;padding:0 14px;font-size:12px">${DISCOVER_LOADING ? 'Loading…' : 'Search'}</button>
+
+        ${DISCOVER_SOURCE==='wallhaven' ? `
+          <select class="disc-select" id="discSortSel" title="Sort">
+            ${[['top','Top List (1Y)'],['latest','Latest'],['favorites','Most Favorited'],['random','Random']].map(([k,l])=>
+              `<option value="${k}" ${DISCOVER_SORT===k?'selected':''}>${l}</option>`
+            ).join('')}
+          </select>
+          <select class="disc-select" id="discResSel" title="Minimum Resolution">
+            ${[['any','Any Resolution'],['1080p','1080p+ (FHD)'],['1440p','1440p+ (2K)'],['4k','4K+ (UHD)'],['ultrawide','Ultrawide 21:9']].map(([k,l])=>
+              `<option value="${k}" ${DISCOVER_RES===k?'selected':''}>${l}</option>`
+            ).join('')}
+          </select>
+          <label class="disc-check" title="Hide anime category">
+            <input type="checkbox" id="discHideAnime" ${DISCOVER_HIDE_ANIME?'checked':''}/>
+            Hide Anime
+          </label>
+        ` : ''}
+
+        ${DISCOVER_SOURCE==='wallsflow' ? `
+          <div class="seg">
+            ${[['all','All'],['anime','Anime'],['cars','Cars'],['nature','Nature'],['space','Space'],['winter','Winter']].map(([k,l])=>
+              `<button class="${DISCOVER_CAT===k?'active':''}" data-dcat="${k}">${l}</button>`
+            ).join('')}
+          </div>
+        ` : ''}
       </div>
 
       ${needsSearch ? `
-        <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
-          <input class="search-input" id="discSearch" style="max-width:260px;padding:0 12px" placeholder="Search 8k, cyberpunk, space, nature…" value="${escapeAttr(DISCOVER_QUERY)}"/>
-          ${DISCOVER_SOURCE==='wallhaven' ? `
-            <div class="seg">
-              ${[['top','Top 1Y'],['latest','Latest'],['favorites','Fav'],['random','Random']].map(([k,l])=>
-                `<button class="${DISCOVER_SORT===k?'active':''}" data-dsort="${k}">${l}</button>`
-              ).join('')}
-            </div>
-            <div class="seg">
-              ${[['all','All'],['general','General'],['anime','Anime']].map(([k,l])=>
-                `<button class="${DISCOVER_CAT===k?'active':''}" data-dcat="${k}">${l}</button>`
-              ).join('')}
-            </div>
-          ` : ''}
-        </div>
         <div class="chip-row">
           ${quickTags.map(t => `<button class="chip ${DISCOVER_QUERY.toLowerCase()===t?'active':''}" data-dtag="${t}">${t}</button>`).join('')}
         </div>
       ` : ''}
 
-      <div style="display:flex;flex-wrap:wrap;gap:7px;align-items:center;border-top:1px solid rgba(255,255,255,0.06);padding-top:10px">
-        <span style="font-size:11px;color:var(--text-3);font-weight:600;margin-right:4px">BROWSE 8K SITES:</span>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;border-top:1px solid rgba(255,255,255,0.06);padding-top:8px">
+        <span style="font-size:10.5px;color:var(--text-3);font-weight:600;margin-right:3px">MORE SITES:</span>
         ${extSites.map(([lbl, url]) =>
-          `<button class="chip" data-exturl="${escapeAttr(url)}">${lbl} ↗</button>`
+          `<button class="chip" data-exturl="${escapeAttr(url)}" style="font-size:11px;padding:3px 9px">${lbl} ↗</button>`
         ).join('')}
       </div>
     </div>
 
     ${(DISCOVER_SOURCE === 'pexels' || DISCOVER_SOURCE === 'unsplash') ? `
-      <div class="settings-group" style="padding:12px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+      <div class="settings-group" style="padding:12px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px">
         <span style="font-size:12px;color:var(--text-2);font-weight:600">${DISCOVER_SOURCE === 'pexels' ? 'Pexels API Key:' : 'Unsplash Access Key:'}</span>
         <input class="search-input" id="apiKeyInput" type="password" style="max-width:320px;padding:0 12px" placeholder="Paste free API key…" value="${escapeAttr(DISCOVER_SOURCE === 'pexels' ? (keys.pexels_key||'') : (keys.unsplash_key||''))}"/>
         <button class="glass-btn" id="saveApiKeyBtn">Save &amp; Search</button>
@@ -1963,43 +2250,57 @@ function renderDiscover(root) {
 
     ${DISCOVER_ERR && DISCOVER_ITEMS.length === 0 ? `<div class="empty"><h3>Notice</h3><p>${escapeHtml(DISCOVER_ERR)}</p></div>`
       : DISCOVER_LOADING && DISCOVER_ITEMS.length === 0 ? `<div class="empty"><h3>Fetching fresh wallpapers…</h3></div>`
-      : `<div class="grid">
-          ${DISCOVER_ITEMS.map((it, idx) => `
-            <article class="card" data-didx="${idx}">
-              <div class="card-thumb">
-                <img src="${escapeAttr(it.thumb_url)}" loading="lazy" alt=""/>
-                <span class="card-pill">${escapeHtml(it.resolution)}</span>
-              </div>
-              <div class="card-info">
-                <div class="card-name">${escapeHtml(it.title)}</div>
-                <div class="card-sub">${escapeHtml(it.source)} · Click to download &amp; apply</div>
-              </div>
-            </article>
-          `).join('')}
+      : `<div class="disc-grid" id="discGrid">
+          ${DISCOVER_ITEMS.map((it, idx) => discTileHtml(it, idx)).join('')}
         </div>
-        ${canLoadMore && DISCOVER_ITEMS.length > 0 ? `
-          <div style="display:flex;justify-content:center;padding:22px 0 8px">
-            <button class="btn-primary" id="discMoreBtn" style="padding:0 26px;height:38px">
-              ${DISCOVER_LOADING ? 'Loading more…' : 'Load More Wallpapers'}
+        <div class="disc-footer">
+          <div id="discLoadStatus">${DISCOVER_LOADING ? 'Loading more wallpapers…' : (DISCOVER_END ? 'End of current results' : 'Scroll down to auto-load more')}</div>
+          ${canLoadMore && !DISCOVER_END && DISCOVER_ITEMS.length > 0 ? `
+            <button class="btn-primary" id="discMoreBtn" style="padding:0 24px;height:34px;font-size:12px">
+              ${DISCOVER_LOADING ? 'Loading more…' : 'Load More'}
             </button>
-          </div>
-        ` : ''}`}
+          ` : ''}
+        </div>`}
   `;
+
   const runSearch = (append = false) => {
     const inp = document.getElementById('discSearch');
     if (inp) DISCOVER_QUERY = inp.value.trim();
-    DISCOVER_APPEND = append;
-    DISCOVER_PAGE = append ? DISCOVER_PAGE + 1 : 1;
+    if (append) {
+      loadNextDiscoverPage();
+      return;
+    }
+    DISCOVER_APPEND = false;
+    DISCOVER_PAGE = 1;
+    DISCOVER_END = false;
+    DISCOVER_AUTO_BURST = 0;
     DISCOVER_LOADING = true;
     DISCOVER_ERR = '';
+    DISCOVER_ITEMS = [];
     renderDiscover(root);
-    post('discover_search', { source: DISCOVER_SOURCE, query: DISCOVER_QUERY, sort: DISCOVER_SORT, category: DISCOVER_CAT, page: DISCOVER_PAGE });
+    post('discover_search', {
+      source: DISCOVER_SOURCE,
+      query: DISCOVER_QUERY,
+      sort: DISCOVER_SORT,
+      category: effectiveDiscCat(),
+      resolution: DISCOVER_RES,
+      page: 1
+    });
   };
-  root.querySelectorAll('[data-dsrc]').forEach(b => b.onclick = () => { DISCOVER_SOURCE = b.dataset.dsrc; DISCOVER_ITEMS = []; DISCOVER_ERR = ''; runSearch(false); });
-  root.querySelectorAll('[data-dsort]').forEach(b => b.onclick = () => { DISCOVER_SORT = b.dataset.dsort; runSearch(false); });
+  root.querySelectorAll('[data-dsrc]').forEach(b => b.onclick = () => {
+    DISCOVER_SOURCE = b.dataset.dsrc;
+    if (DISCOVER_SOURCE === 'wallsflow') DISCOVER_CAT = 'all';
+    DISCOVER_ITEMS = [];
+    DISCOVER_ERR = '';
+    DISCOVER_END = false;
+    runSearch(false);
+  });
   root.querySelectorAll('[data-dcat]').forEach(b => b.onclick = () => { DISCOVER_CAT = b.dataset.dcat; runSearch(false); });
   root.querySelectorAll('[data-dtag]').forEach(b => b.onclick = () => { DISCOVER_QUERY = b.dataset.dtag; const inp = document.getElementById('discSearch'); if (inp) inp.value = DISCOVER_QUERY; runSearch(false); });
   root.querySelectorAll('[data-exturl]').forEach(b => b.onclick = () => { post('open_url', { url: b.dataset.exturl }); });
+  const sortSel = document.getElementById('discSortSel'); if (sortSel) sortSel.onchange = () => { DISCOVER_SORT = sortSel.value; runSearch(false); };
+  const resSel = document.getElementById('discResSel'); if (resSel) resSel.onchange = () => { DISCOVER_RES = resSel.value; runSearch(false); };
+  const ha = document.getElementById('discHideAnime'); if (ha) ha.onchange = () => { DISCOVER_HIDE_ANIME = ha.checked; runSearch(false); };
   const sk = document.getElementById('saveApiKeyBtn');
   if (sk) sk.onclick = () => {
     const val = document.getElementById('apiKeyInput').value.trim();
@@ -2011,14 +2312,9 @@ function renderDiscover(root) {
     runSearch(false);
   };
   const go = document.getElementById('discGoBtn'); if (go) go.onclick = () => runSearch(false);
-  const more = document.getElementById('discMoreBtn'); if (more) more.onclick = () => runSearch(true);
+  const more = document.getElementById('discMoreBtn'); if (more) more.onclick = () => loadNextDiscoverPage();
   const ds = document.getElementById('discSearch'); if (ds) ds.onkeydown = e => { if (e.key === 'Enter') runSearch(false); };
-  root.querySelectorAll('[data-didx]').forEach(c => c.onclick = () => {
-    const item = DISCOVER_ITEMS[parseInt(c.dataset.didx)];
-    if (!item) return;
-    toast('Downloading ' + item.title + '…');
-    post('discover_download', { item });
-  });
+  bindDiscTiles(root);
 }
 
 function posChips(attr, cur, includeCenter = false) {

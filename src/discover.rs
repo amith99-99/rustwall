@@ -171,6 +171,7 @@ pub fn search_wallhaven(
     query: &str,
     sort: &str,
     category: &str,
+    min_res: &str,
     page: u32,
 ) -> Result<Vec<DiscoverItem>, String> {
     let page = page.max(1);
@@ -185,15 +186,22 @@ pub fn search_wallhaven(
         "general" => "100",
         _ => "110",
     };
+    let res_param = match min_res {
+        "1080p" => "&atleast=1920x1080",
+        "1440p" => "&atleast=2560x1440",
+        "4k" => "&atleast=3840x2160",
+        "ultrawide" => "&ratios=21x9,32x9",
+        _ => "",
+    };
     let url = if query.trim().is_empty() {
         if sorting == "toplist" {
-            format!("https://wallhaven.cc/api/v1/search?categories={cats}&purity=100&sorting=toplist&topRange=1y&atleast=1920x1080&page={page}")
+            format!("https://wallhaven.cc/api/v1/search?categories={cats}&purity=100&sorting=toplist&topRange=1y{res_param}&page={page}")
         } else {
-            format!("https://wallhaven.cc/api/v1/search?categories={cats}&purity=100&sorting={sorting}&atleast=1920x1080&page={page}")
+            format!("https://wallhaven.cc/api/v1/search?categories={cats}&purity=100&sorting={sorting}{res_param}&page={page}")
         }
     } else {
         format!(
-            "https://wallhaven.cc/api/v1/search?q={}&categories={cats}&purity=100&sorting={sorting}&page={page}",
+            "https://wallhaven.cc/api/v1/search?q={}&categories={cats}&purity=100&sorting={sorting}{res_param}&page={page}",
             url_encode(query.trim())
         )
     };
@@ -556,6 +564,189 @@ pub fn search_unsplash(query: &str, api_key: &str, page: u32) -> Result<Vec<Disc
     Ok(items)
 }
 
+fn html_attr<'a>(fragment: &'a str, attr: &str) -> Option<&'a str> {
+    let needle_dq = format!("{attr}=\"");
+    if let Some(pos) = fragment.find(&needle_dq) {
+        let rest = &fragment[pos + needle_dq.len()..];
+        return rest.find('"').map(|end| &rest[..end]);
+    }
+    let needle_sq = format!("{attr}='");
+    if let Some(pos) = fragment.find(&needle_sq) {
+        let rest = &fragment[pos + needle_sq.len()..];
+        return rest.find('\'').map(|end| &rest[..end]);
+    }
+    let needle_uq = format!("{attr}=");
+    if let Some(pos) = fragment.find(&needle_uq) {
+        let rest = &fragment[pos + needle_uq.len()..];
+        let end = rest
+            .find(|c: char| c.is_whitespace() || c == '>' || c == '/')
+            .unwrap_or(rest.len());
+        return Some(&rest[..end]);
+    }
+    None
+}
+
+fn decode_basic_entities(s: &str) -> String {
+    s.replace("&amp;", "&")
+        .replace("&quot;", "\"")
+        .replace("&#39;", "'")
+        .replace("&lt;", "<")
+        .replace("&gt;", ">")
+        .trim()
+        .to_string()
+}
+
+/// Live animated MP4 wallpapers from MotionBGs (public catalog, zero API key!)
+pub fn search_motionbgs(query: &str, page: u32) -> Result<Vec<DiscoverItem>, String> {
+    let page = page.max(1);
+    let q = query.trim();
+    let url = if !q.is_empty() {
+        if page == 1 {
+            format!("https://motionbgs.com/search?q={}", url_encode(q))
+        } else {
+            return Ok(Vec::new()); // search returns all matches on page 1
+        }
+    } else if page == 1 {
+        "https://motionbgs.com/".to_string()
+    } else {
+        format!("https://motionbgs.com/{page}/")
+    };
+    let bytes = http_get(&url, "text/html,*/*", 4 * 1024 * 1024)?;
+    let html = String::from_utf8_lossy(&bytes);
+    let mut items = Vec::new();
+    let mut seen = std::collections::HashSet::new();
+
+    for chunk in html.split("<a title=\"").skip(1) {
+        let Some(title_end) = chunk.find('"') else { continue };
+        let raw_title = &chunk[..title_end];
+        let title = decode_basic_entities(
+            raw_title
+                .trim_end_matches(" live wallpaper")
+                .trim_end_matches(" Live Wallpaper"),
+        );
+        let card_end = chunk.find("</a>").unwrap_or(chunk.len().min(1400));
+        let card = &chunk[..card_end];
+
+        // Extract /i/c/.../media/<id>/... thumbnail path
+        let Some(media_pos) = card.find("/media/") else { continue };
+        let after_media = &card[media_pos + 7..];
+        let id_digits: String = after_media
+            .chars()
+            .take_while(|c| c.is_ascii_digit())
+            .collect();
+        if id_digits.is_empty() || !seen.insert(id_digits.clone()) {
+            continue;
+        }
+
+        // Extract jpeg thumbnail (avoid webp srcset quirks; prefer clean img src)
+        let thumb_url = if let Some(img_pos) = card.find("<img ") {
+            if let Some(src) = html_attr(&card[img_pos..], "src") {
+                if src.starts_with("http") {
+                    src.to_string()
+                } else {
+                    format!("https://motionbgs.com{src}")
+                }
+            } else {
+                continue;
+            }
+        } else {
+            continue;
+        };
+
+        let is_4k = card.contains("> 4K <") || card.contains(">4K<") || card.contains(".3840x2160.");
+        let full_url = format!("https://motionbgs.com/dl/hd/{id_digits}/");
+        items.push(DiscoverItem {
+            id: format!("mbg_{id_digits}"),
+            source: "MotionBGs Live".to_string(),
+            title: if title.is_empty() {
+                format!("MotionBG #{id_digits}")
+            } else {
+                title
+            },
+            resolution: if is_4k {
+                "LIVE 4K".to_string()
+            } else {
+                "LIVE HD".to_string()
+            },
+            thumb_url,
+            full_url,
+            ext: "mp4".to_string(),
+        });
+    }
+    Ok(items)
+}
+
+/// Live animated MP4 wallpapers from Wallsflow (public catalog, zero API key!)
+pub fn fetch_wallsflow(category: &str, page: u32) -> Result<Vec<DiscoverItem>, String> {
+    let page = page.max(1);
+    let cat_seg = match category {
+        "anime" => "anime/",
+        "cars" => "cars/",
+        "nature" => "nature/",
+        "space" => "space/",
+        "winter" => "winter/",
+        _ => "",
+    };
+    let url = if page == 1 {
+        format!("https://wallsflow.com/live-wallpapers/{cat_seg}")
+    } else {
+        format!("https://wallsflow.com/live-wallpapers/{cat_seg}page/{page}/")
+    };
+    let bytes = http_get(&url, "text/html,*/*", 4 * 1024 * 1024)?;
+    let html = String::from_utf8_lossy(&bytes);
+    let mut items = Vec::new();
+    let mut seen = std::collections::HashSet::new();
+
+    for chunk in html.split("data-video-src=\"").skip(1) {
+        let Some(v_end) = chunk.find('"') else { continue };
+        let video_url = chunk[..v_end].trim();
+        if !video_url.starts_with("https://") || !video_url.contains(".mp4") {
+            continue;
+        }
+        if !seen.insert(video_url.to_string()) {
+            continue;
+        }
+        let card_end = chunk.find("</article>").unwrap_or(chunk.len().min(1600));
+        let card = &chunk[..card_end];
+
+        let (thumb_url, raw_alt) = if let Some(img_pos) = card.find("<img ") {
+            let img_tag = &card[img_pos..];
+            let src = html_attr(img_tag, "src").unwrap_or("");
+            let alt = html_attr(img_tag, "alt").unwrap_or("Wallsflow Live");
+            (src.to_string(), alt.to_string())
+        } else {
+            continue;
+        };
+        if thumb_url.is_empty() {
+            continue;
+        }
+        let title = decode_basic_entities(
+            raw_alt
+                .trim_end_matches(" live wallpaper for desktop")
+                .trim_end_matches(" live wallpaper"),
+        );
+        let slug = video_url
+            .rsplit('/')
+            .next()
+            .unwrap_or("clip")
+            .trim_end_matches(".mp4")
+            .chars()
+            .filter(|c| c.is_ascii_alphanumeric() || *c == '_' || *c == '-')
+            .take(40)
+            .collect::<String>();
+        items.push(DiscoverItem {
+            id: format!("wf_{slug}"),
+            source: "Wallsflow Live".to_string(),
+            title: if title.is_empty() { "Wallsflow Live".to_string() } else { title },
+            resolution: "LIVE MP4".to_string(),
+            thumb_url,
+            full_url: video_url.to_string(),
+            ext: "mp4".to_string(),
+        });
+    }
+    Ok(items)
+}
+
 pub fn download_dir() -> PathBuf {
     let base = std::env::var_os("APPDATA")
         .map(PathBuf::from)
@@ -566,9 +757,20 @@ pub fn download_dir() -> PathBuf {
 }
 
 pub fn download_wallpaper(item: &DiscoverItem) -> Result<PathBuf, String> {
-    let bytes = http_get(&item.full_url, "image/*,*/*", 50 * 1024 * 1024)?;
+    let is_video = matches!(item.ext.as_str(), "mp4" | "webm" | "mov");
+    let max_bytes = if is_video {
+        120 * 1024 * 1024
+    } else {
+        50 * 1024 * 1024
+    };
+    let accept = if is_video {
+        "video/*,*/*"
+    } else {
+        "image/*,*/*"
+    };
+    let bytes = http_get(&item.full_url, accept, max_bytes)?;
     if bytes.len() < 4096 {
-        return Err("Downloaded image was too small".to_string());
+        return Err("Downloaded file was too small".to_string());
     }
     let safe_id: String = item
         .id
@@ -576,7 +778,9 @@ pub fn download_wallpaper(item: &DiscoverItem) -> Result<PathBuf, String> {
         .filter(|c| c.is_ascii_alphanumeric() || *c == '_' || *c == '-')
         .collect();
     let ext = match item.ext.as_str() {
-        "png" | "jpg" | "jpeg" | "webp" | "bmp" | "gif" => item.ext.as_str(),
+        "png" | "jpg" | "jpeg" | "webp" | "bmp" | "gif" | "mp4" | "webm" | "mov" => {
+            item.ext.as_str()
+        }
         _ => "jpg",
     };
     let path = download_dir().join(format!("{safe_id}.{ext}"));
