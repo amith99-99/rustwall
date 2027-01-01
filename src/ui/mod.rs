@@ -28,7 +28,7 @@ enum UserEvent {
     Ipc(String),
     DroppedFiles(Vec<std::path::PathBuf>),
     DragHover(bool),
-    UpdateResult(Result<UpdateInfo, String>),
+    UpdateResult(Result<UpdateInfo, (String, bool)>),
     UpdateInstallResult(Result<String, String>),
     DiscoverResult(Result<Vec<DiscoverItem>, String>),
     DownloadResult(Result<(std::path::PathBuf, String), String>),
@@ -268,9 +268,9 @@ pub fn run_ui() {
                         let j = serde_json::to_string(&info).unwrap_or_else(|_| "null".to_string());
                         format!("window.__RUSTWALL_UPDATE__({{ok:true, info:{j}}});")
                     }
-                    Err(e) => {
+                    Err((e, offline)) => {
                         let j = serde_json::to_string(&e).unwrap_or_else(|_| "\"Error\"".to_string());
-                        format!("window.__RUSTWALL_UPDATE__({{ok:false, error:{j}}});")
+                        format!("window.__RUSTWALL_UPDATE__({{ok:false, offline:{offline}, error:{j}}});")
                     }
                 };
                 let _ = webview.evaluate_script(&js);
@@ -304,13 +304,28 @@ pub fn run_ui() {
                         cfg.start_with_windows = autostart::is_enabled();
                         let js = format!("window.__RUSTWALL_INIT__({});", build_init_payload(&cfg));
                         let _ = webview.evaluate_script(&js);
-                        // Optional silent background check if user configured a GitHub repo
+                        // Silent background check & auto-download if enabled
                         if cfg.updates.auto_check && !cfg.updates.github_repo.trim().is_empty() {
                             let repo = cfg.updates.github_repo.clone();
+                            let auto_dl = cfg.updates.auto_download;
                             let p = proxy_upd.clone();
                             std::thread::spawn(move || {
-                                let res = updater::check_github_release(&repo);
-                                let _ = p.send_event(UserEvent::UpdateResult(res));
+                                match updater::check_github_release(&repo) {
+                                    Ok(mut info) => {
+                                        if info.update_available && auto_dl && !info.staged_ready && !info.asset_url.is_empty() {
+                                            info.downloading = true;
+                                            let _ = p.send_event(UserEvent::UpdateResult(Ok(info.clone())));
+                                            if updater::download_and_stage(&info).is_ok() {
+                                                info.staged_ready = true;
+                                            }
+                                            info.downloading = false;
+                                        }
+                                        let _ = p.send_event(UserEvent::UpdateResult(Ok(info)));
+                                    }
+                                    Err(e) => {
+                                        let _ = p.send_event(UserEvent::UpdateResult(Err(e)));
+                                    }
+                                }
                             });
                         }
                     }
@@ -320,10 +335,25 @@ pub fn run_ui() {
                             .unwrap_or_else(|| cfg.updates.github_repo.clone());
                         cfg.updates.github_repo = repo.clone();
                         let _ = cfg.save();
+                        let auto_dl = cfg.updates.auto_download;
                         let p = proxy_upd.clone();
                         std::thread::spawn(move || {
-                            let res = updater::check_github_release(&repo);
-                            let _ = p.send_event(UserEvent::UpdateResult(res));
+                            match updater::check_github_release(&repo) {
+                                Ok(mut info) => {
+                                    if info.update_available && auto_dl && !info.staged_ready && !info.asset_url.is_empty() {
+                                        info.downloading = true;
+                                        let _ = p.send_event(UserEvent::UpdateResult(Ok(info.clone())));
+                                        if updater::download_and_stage(&info).is_ok() {
+                                            info.staged_ready = true;
+                                        }
+                                        info.downloading = false;
+                                    }
+                                    let _ = p.send_event(UserEvent::UpdateResult(Ok(info)));
+                                }
+                                Err(e) => {
+                                    let _ = p.send_event(UserEvent::UpdateResult(Err(e)));
+                                }
+                            }
                         });
                     }
                     "install_update" => {

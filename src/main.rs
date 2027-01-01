@@ -34,18 +34,6 @@ fn main() {
         engine::web_player::run_web_wallpaper_child(url, parent, x, y, w, h);
         return;
     }
-    if args.iter().any(|a| a == "--ui") {
-        // Ensure daemon is running so Studio controls a live engine
-        if ipc::find_daemon_window().is_none() {
-            if let Ok(exe) = std::env::current_exe() {
-                let _ = std::process::Command::new(exe).arg("--daemon-only").spawn();
-                std::thread::sleep(std::time::Duration::from_millis(250));
-            }
-        }
-        ui::run_ui();
-        return;
-    }
-
     // Convenience CLI controls
     if args.iter().any(|a| a == "--exit") {
         ipc::send_command(&IpcCommand::Exit);
@@ -65,6 +53,28 @@ fn main() {
     }
 
     let daemon_only = args.iter().any(|a| a == "--daemon-only");
+    let relaunch_arg = if args.iter().any(|a| a == "--ui") {
+        "--ui"
+    } else if daemon_only {
+        "--daemon-only"
+    } else {
+        ""
+    };
+    if updater::apply_staged_update_on_start(relaunch_arg) {
+        return;
+    }
+
+    if args.iter().any(|a| a == "--ui") {
+        // Ensure daemon is running so Studio controls a live engine
+        if ipc::find_daemon_window().is_none() {
+            if let Ok(exe) = std::env::current_exe() {
+                let _ = std::process::Command::new(exe).arg("--daemon-only").spawn();
+                std::thread::sleep(std::time::Duration::from_millis(250));
+            }
+        }
+        ui::run_ui();
+        return;
+    }
 
     // Single-instance check: if daemon is already running, just open the Studio UI
     if ipc::find_daemon_window().is_some() {

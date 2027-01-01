@@ -513,6 +513,20 @@ pub fn run_daemon(open_ui_on_start: bool) {
             spawn_ui();
         }
 
+        // Silent background update check + auto-download (runs after 4s so startup stays instant)
+        if cfg.updates.auto_check && !cfg.updates.github_repo.trim().is_empty() {
+            let repo = cfg.updates.github_repo.clone();
+            let auto_dl = cfg.updates.auto_download;
+            std::thread::spawn(move || {
+                std::thread::sleep(Duration::from_secs(4));
+                if let Ok(info) = crate::updater::check_github_release(&repo) {
+                    if info.update_available && auto_dl && !info.staged_ready && !info.asset_url.is_empty() {
+                        let _ = crate::updater::download_and_stage(&info);
+                    }
+                }
+            });
+        }
+
         let start_time = Instant::now();
         let mut anim_time = 0.0f32;
         let mut frame_count: u64 = 0;
@@ -952,5 +966,6 @@ pub fn run_daemon(open_ui_on_start: bool) {
         let _ = DestroyWindow(msg_hwnd);
         desktop::refresh_desktop();
         CoUninitialize();
+        crate::updater::apply_staged_update_on_exit();
     }
 }

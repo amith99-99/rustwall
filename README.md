@@ -9,12 +9,19 @@ Built for **near-zero RAM overhead**, **smooth 60 FPS GPU rendering**, and **uni
 ## Download & Install (Windows 10/11)
 
 Grab the latest release from [GitHub Releases](https://github.com/amith99-99/rustwall/releases/latest):
-- **`RustWall-Setup-v2.9.0.exe`** — Recommended installer (Start Menu, Desktop shortcut, optional Start with Windows, clean uninstaller)
+- **`RustWall-Setup-v2.10.0.exe`** — Recommended installer (Start Menu, Desktop shortcut, optional Start with Windows, clean uninstaller)
 - **`RustWall.exe`** — Standalone portable executable
 
 ---
 
-## What's New in v2.9.0
+## What's New in v2.10.0
+- **Smart Auto-Updater with Background Download, Start/Exit Install & Offline Fallback:**
+  - **Live Status Badge in Studio:** `Updates & About` now dynamically shows **`● Update Available`**, **`● Downloading…`**, **`● Update Ready (Installs on Start / Exit)`**, **`● Offline · Using Local Version`**, or **`● Up to date`** — never a hardcoded static label.
+  - **Automatic Background Download:** When a newer GitHub Release is published, RustWall automatically downloads & verifies (`MZ` PE check + HTTP status check) the update into `%APPDATA%\RustWall\update`.
+  - **Install on App Start or Exit:** Staged updates are applied silently when RustWall starts or exits (or immediately via **Restart & Install Now**).
+  - **Graceful Offline Fallback:** If internet is unavailable, RustWall fails fast (`WinHttpSetTimeouts`), continues running on the local version cleanly, and still applies any previously downloaded staged update.
+
+## Previously in v2.9.0
 - **Full-Project Polish & Audit Across All 9 Tabs (Critic-Verified: `6.8` → `9.03 / 10` PASS!):**
   - Every single tab (`All Wallpapers`, `Live Shaders`, `Discover Online`, `Local Media`, `Desktop Widgets`, `Displays & Layout`, `Playlists & OLED`, `Smart Power`, `Updates & About`) was audited across **4 independent critic rounds** at `1440×900`.
   - **Zero compiler warnings** (`0 errors, 0 warnings` in `cargo build --release`).

@@ -1760,6 +1760,7 @@ let LAST_UPDATE = null;
 let UPDATE_CHECKING = false;
 let UPDATE_MSG = '';
 let UPDATE_OK = true;
+let UPDATE_OFFLINE = false;
 let DISCOVER_ITEMS = [];
 let DISCOVER_SOURCE = 'wallhaven';
 let DISCOVER_QUERY = '';
@@ -1791,20 +1792,36 @@ window.__RUSTWALL_INIT__ = function(data) {
 
 window.__RUSTWALL_UPDATE__ = function(res) {
   UPDATE_CHECKING = false;
+  const badge = document.getElementById('updBadge');
   if (res.ok && res.info) {
     LAST_UPDATE = res.info;
     UPDATE_OK = true;
+    UPDATE_OFFLINE = !!res.info.offline;
     if (res.info.update_available) {
-      document.getElementById('updBadge').style.display = 'inline-block';
-      UPDATE_MSG = 'New version v' + res.info.latest_version + ' is available!';
-      toast('Update available: v' + res.info.latest_version);
+      if (badge) {
+        badge.style.display = 'inline-block';
+        badge.textContent = res.info.staged_ready ? 'READY' : (res.info.downloading ? 'DL…' : 'NEW');
+      }
+      if (res.info.staged_ready) {
+        UPDATE_MSG = 'Update v' + res.info.latest_version + ' downloaded! Installs automatically when RustWall starts or exits.';
+        toast('Update v' + res.info.latest_version + ' ready (installs on start/exit)');
+      } else if (res.info.downloading) {
+        UPDATE_MSG = 'Update Available: v' + res.info.latest_version + ' — downloading automatically in background…';
+      } else {
+        UPDATE_MSG = 'Update Available: v' + res.info.latest_version + '!';
+        toast('Update available: v' + res.info.latest_version);
+      }
     } else {
-      document.getElementById('updBadge').style.display = 'none';
+      if (badge) badge.style.display = 'none';
       UPDATE_MSG = 'You are on the latest version (v' + res.info.current_version + ').';
     }
   } else {
-    UPDATE_OK = false;
-    UPDATE_MSG = res.error || 'Failed to check updates.';
+    UPDATE_OFFLINE = !!res.offline;
+    UPDATE_OK = !!res.offline;
+    if (badge) badge.style.display = 'none';
+    UPDATE_MSG = res.offline
+      ? 'Offline — running local v' + (STATE.version || '2.10.0') + ' (will check automatically when internet returns).'
+      : (res.error || 'Failed to check updates.');
   }
   if (CURRENT_TAB === 'about') render();
 };
@@ -4207,8 +4224,25 @@ function renderPower(root) {
 }
 
 function renderAbout(root) {
-  const upd = STATE.cfg.updates || { github_repo: 'amith99-99/rustwall', auto_check: true };
+  const upd = STATE.cfg.updates || { github_repo: 'amith99-99/rustwall', auto_check: true, auto_download: true };
+  const autoDl = upd.auto_download !== false;
   const cfgPath = STATE.config_path || '%APPDATA%\\RustWall\\config.json';
+  let statusBadge = '<span style="color:#94a3b8">● Ready</span>';
+  if (UPDATE_CHECKING) {
+    statusBadge = '<span style="color:#fbbf24">● Checking GitHub…</span>';
+  } else if (LAST_UPDATE && LAST_UPDATE.update_available && LAST_UPDATE.staged_ready) {
+    statusBadge = `<span style="color:#4ade80">● Update v${escapeHtml(LAST_UPDATE.latest_version)} Ready (Installs on Start / Exit)</span>`;
+  } else if (LAST_UPDATE && LAST_UPDATE.update_available && LAST_UPDATE.downloading) {
+    statusBadge = `<span style="color:#fbbf24">● Update Available (v${escapeHtml(LAST_UPDATE.latest_version)}) · Downloading…</span>`;
+  } else if (LAST_UPDATE && LAST_UPDATE.update_available) {
+    statusBadge = `<span style="color:#ff8248">● Update Available (v${escapeHtml(LAST_UPDATE.latest_version)})</span>`;
+  } else if (UPDATE_OFFLINE) {
+    statusBadge = '<span style="color:#94a3b8">● Offline · Using Local Version</span>';
+  } else if (!UPDATE_OK && UPDATE_MSG) {
+    statusBadge = '<span style="color:#ff6961">● Check Failed</span>';
+  } else if (LAST_UPDATE && !LAST_UPDATE.update_available) {
+    statusBadge = '<span style="color:#4ade80">● Up to date</span>';
+  }
   root.innerHTML = `
     <div class="page-header">
       <div class="page-title">Updates &amp; About</div>
@@ -4220,8 +4254,8 @@ function renderAbout(root) {
         <div style="display:flex;align-items:center;gap:16px">
           <img src="${STATE.logo}" style="width:58px;height:58px;border-radius:14px;box-shadow:0 8px 24px rgba(241,100,42,0.35)"/>
           <div>
-            <div style="font-size:20px;font-weight:700;letter-spacing:-0.02em">RustWall Studio v${escapeHtml(STATE.version || '2.9.0')}</div>
-            <div style="color:var(--accent);font-size:12px;font-weight:600;margin-top:2px">Open Source (MIT) · Zero Telemetry · <span style="color:#4ade80">● Ready &amp; Up to date</span></div>
+            <div style="font-size:20px;font-weight:700;letter-spacing:-0.02em">RustWall Studio v${escapeHtml(STATE.version || '2.10.0')}</div>
+            <div style="color:var(--accent);font-size:12px;font-weight:600;margin-top:2px">Open Source (MIT) · Zero Telemetry · ${statusBadge}</div>
           </div>
         </div>
         <div style="display:flex;gap:8px"><button class="glass-btn" id="openRelBtn">Release Notes ↗</button><button class="glass-btn" id="openGhBtn">GitHub ↗</button></div>
@@ -4241,22 +4275,34 @@ function renderAbout(root) {
       <div class="settings-row">
         <div>
           <div class="label">Auto-check on Startup</div>
-          <div class="desc">Silently notifies you when a newer GitHub Release is published</div>
+          <div class="desc">Silently checks GitHub Releases on launch with graceful offline fallback</div>
         </div>
         <label class="switch"><input type="checkbox" id="autoUpdChk" ${upd.auto_check ? 'checked' : ''}/><span class="track"></span></label>
       </div>
 
+      <div class="settings-row">
+        <div>
+          <div class="label">Auto-download &amp; Install on Start / Exit</div>
+          <div class="desc">Downloads new releases in background and applies them automatically on next app start or exit</div>
+        </div>
+        <label class="switch"><input type="checkbox" id="autoDlChk" ${autoDl ? 'checked' : ''}/><span class="track"></span></label>
+      </div>
+
       ${UPDATE_MSG ? `
-        <div class="settings-row" style="background:${UPDATE_OK ? 'rgba(241,100,42,0.08)' : 'rgba(255,69,58,0.10)'}">
-          <div>
-            <div class="label" style="color:${UPDATE_OK ? '#fff' : '#ff6961'}">${escapeHtml(UPDATE_MSG)}</div>
+        <div class="settings-row" style="background:${UPDATE_OFFLINE ? 'rgba(148,163,184,0.10)' : (UPDATE_OK ? 'rgba(241,100,42,0.08)' : 'rgba(255,69,58,0.10)')}">
+          <div style="flex:1;padding-right:12px">
+            <div class="label" style="color:${UPDATE_OFFLINE ? '#cbd5e1' : (UPDATE_OK ? '#fff' : '#ff6961')}">${escapeHtml(UPDATE_MSG)}</div>
             ${LAST_UPDATE && LAST_UPDATE.update_available ? `
               <div class="desc" style="margin-top:6px;white-space:pre-wrap">${escapeHtml(LAST_UPDATE.notes || 'New GitHub release ready to install.')}</div>
             ` : ''}
           </div>
-          ${LAST_UPDATE && LAST_UPDATE.update_available && LAST_UPDATE.asset_url ? `
-            <button class="btn-primary" id="installUpdBtn">Download &amp; Install v${escapeHtml(LAST_UPDATE.latest_version)}</button>
-          ` : ''}
+          ${LAST_UPDATE && LAST_UPDATE.update_available ? (
+            LAST_UPDATE.staged_ready
+              ? `<button class="btn-primary" id="installUpdBtn">Restart &amp; Install v${escapeHtml(LAST_UPDATE.latest_version)}</button>`
+              : (LAST_UPDATE.downloading
+                  ? `<button class="btn-primary" disabled>Downloading…</button>`
+                  : (LAST_UPDATE.asset_url ? `<button class="btn-primary" id="installUpdBtn">Download &amp; Install v${escapeHtml(LAST_UPDATE.latest_version)}</button>` : ''))
+          ) : ''}
         </div>
       ` : ''}
     </div>
@@ -4284,8 +4330,13 @@ function renderAbout(root) {
   const ccb = document.getElementById('copyCfgBtn');
   if (ccb) ccb.onclick = () => { navigator.clipboard?.writeText(cfgPath); toast('Copied config path'); };
   document.getElementById('autoUpdChk').onchange = e => {
-    STATE.cfg.updates = STATE.cfg.updates || { github_repo: '', auto_check: true };
+    STATE.cfg.updates = STATE.cfg.updates || { github_repo: 'amith99-99/rustwall', auto_check: true, auto_download: true };
     STATE.cfg.updates.auto_check = e.target.checked;
+    syncConfig(true);
+  };
+  document.getElementById('autoDlChk').onchange = e => {
+    STATE.cfg.updates = STATE.cfg.updates || { github_repo: 'amith99-99/rustwall', auto_check: true, auto_download: true };
+    STATE.cfg.updates.auto_download = e.target.checked;
     syncConfig(true);
   };
   document.getElementById('checkUpdBtn').onclick = () => {

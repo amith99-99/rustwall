@@ -420,6 +420,7 @@ pub struct TimeOfDayConfig {
 pub struct UpdateConfig {
     pub github_repo: String,
     pub auto_check: bool,
+    pub auto_download: bool,
 }
 
 impl Default for UpdateConfig {
@@ -427,6 +428,7 @@ impl Default for UpdateConfig {
         Self {
             github_repo: "amith99-99/rustwall".to_string(),
             auto_check: true,
+            auto_download: true,
         }
     }
 }
