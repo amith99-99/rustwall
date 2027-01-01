@@ -823,8 +823,11 @@ pub unsafe fn draw_bespoke_weather(
             ) {
                 rt.FillEllipse(&D2D1_ELLIPSE { point: D2D_POINT_2F { x: cx, y: cy }, radiusX: r, radiusY: r }, g);
             }
+            let (anim_t, _, _, _) = crate::engine::d3d_renderer::widget_anim_snapshot();
+            let pulse = 1.0 + 0.06 * (anim_t * 1.8).sin();
+            let drift = 2.5 * (anim_t * 0.7).sin();
             if let Some(ref sun_g) = br(rt, 1.0, 0.86, 0.44, 0.24 * alpha) {
-                rt.FillEllipse(&D2D1_ELLIPSE { point: D2D_POINT_2F { x: cx + r * 0.22, y: cy - r * 0.24 }, radiusX: r * 0.52, radiusY: r * 0.52 }, sun_g);
+                rt.FillEllipse(&D2D1_ELLIPSE { point: D2D_POINT_2F { x: cx + r * 0.22 + drift * scale, y: cy - r * 0.24 }, radiusX: r * 0.52 * pulse, radiusY: r * 0.52 * pulse }, sun_g);
             }
             if let Some(ref rim) = br(rt, 1.0, 1.0, 1.0, 0.44 * alpha) {
                 rt.DrawEllipse(&D2D1_ELLIPSE { point: D2D_POINT_2F { x: cx, y: cy }, radiusX: r, radiusY: r }, rim, 1.4 * scale, None);
@@ -974,6 +977,24 @@ pub unsafe fn draw_bespoke_now_playing(
             }
             if let Some(ref win) = br(rt, 0.07, 0.05, 0.04, 0.95 * alpha) {
                 rt.FillRoundedRectangle(&D2D1_ROUNDED_RECT { rect: D2D_RECT_F { left: x + 44.0 * scale, top: y + 64.0 * scale, right: x + bw - 44.0 * scale, bottom: y + 108.0 * scale }, radiusX: 6.0 * scale, radiusY: 6.0 * scale }, win);
+            }
+            if np.playing {
+                if let Some(ref eq_br) = br(rt, 0.96, 0.54, 0.18, 0.88 * alpha) {
+                    let eq_x0 = x + 114.0 * scale;
+                    let eq_w = (bw - 228.0 * scale) / 8.0;
+                    for b in 0..8 {
+                        let lvl = audio.bands[(b * 3).min(31)].clamp(0.1, 1.0);
+                        let bh = lvl * 16.0 * scale;
+                        let bx = eq_x0 + b as f32 * eq_w;
+                        rt.FillRoundedRectangle(
+                            &D2D1_ROUNDED_RECT {
+                                rect: D2D_RECT_F { left: bx, top: y + 104.0 * scale - bh, right: bx + eq_w * 0.68, bottom: y + 104.0 * scale },
+                                radiusX: 1.5 * scale, radiusY: 1.5 * scale,
+                            },
+                            eq_br,
+                        );
+                    }
+                }
             }
             let spin = if np.playing { (st.wSecond as f32 + st.wMilliseconds as f32 / 1000.0) * 2.2 } else { 0.0 };
             for sx_off in [86.0, 200.0] {
