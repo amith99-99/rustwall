@@ -523,6 +523,7 @@ pub fn run_daemon(open_ui_on_start: bool) {
         let mut power_state;
         let mut effective_paused = cfg.paused;
         let mut effective_muted = cfg.visual.video_muted;
+        let mut widget_edit_mode = false;
         let mut running = true;
 
         let mut msg = MSG::default();
@@ -646,9 +647,71 @@ pub fn run_daemon(open_ui_on_start: bool) {
                         cfg.visual.video_muted = !cfg.visual.video_muted;
                         let _ = cfg.save();
                     }
+                    IpcCommand::SetWidgetEditMode(on) => {
+                        widget_edit_mode = on;
+                        for s in &mut surfaces {
+                            if on {
+                                if s.widget_overlay.is_none() {
+                                    s.widget_overlay = WidgetOverlay::new(&s.info, s.host).ok();
+                                }
+                                if let Some(ov) = &mut s.widget_overlay {
+                                    ov.set_edit_mode(true);
+                                }
+                            } else if let Some(ov) = &mut s.widget_overlay {
+                                ov.set_edit_mode(false);
+                                if !s.is_external() {
+                                    s.widget_overlay = None;
+                                }
+                            }
+                        }
+                        if !on {
+                            let _ = cfg.save();
+                        }
+                        force_render_once = true;
+                    }
                     IpcCommand::OpenUi => spawn_ui(),
                     IpcCommand::Exit => running = false,
                 }
+            }
+
+            // Drain live direct-on-desktop widget drag events
+            let mut drag_dirty = false;
+            let mut exit_edit_now = false;
+            for ev in widget_overlay::drain_events() {
+                match ev {
+                    widget_overlay::OverlayEvent::MoveWidget { key, nx, ny } => {
+                        cfg.widgets.custom_positions.insert(key.to_string(), [nx, ny]);
+                        drag_dirty = true;
+                    }
+                    widget_overlay::OverlayEvent::CommitMove => {
+                        let _ = cfg.save();
+                        drag_dirty = true;
+                    }
+                    widget_overlay::OverlayEvent::ScaleDelta(delta) => {
+                        cfg.widgets.widget_scale = (cfg.widgets.widget_scale + delta).clamp(0.6, 1.8);
+                        let _ = cfg.save();
+                        drag_dirty = true;
+                    }
+                    widget_overlay::OverlayEvent::ExitEdit => {
+                        exit_edit_now = true;
+                    }
+                }
+            }
+            if drag_dirty {
+                force_render_once = true;
+            }
+            if exit_edit_now && widget_edit_mode {
+                widget_edit_mode = false;
+                let _ = cfg.save();
+                for s in &mut surfaces {
+                    if let Some(ov) = &mut s.widget_overlay {
+                        ov.set_edit_mode(false);
+                        if !s.is_external() {
+                            s.widget_overlay = None;
+                        }
+                    }
+                }
+                force_render_once = true;
             }
             if !running {
                 break;
@@ -748,8 +811,8 @@ pub fn run_daemon(open_ui_on_start: bool) {
                 }
             }
 
-            // Sleep cheaply while paused (unless a fresh wallpaper needs its initial frame)
-            if effective_paused && !force_render_once {
+            // Sleep cheaply while paused (unless a fresh wallpaper or live widget drag needs its frame)
+            if effective_paused && !force_render_once && !widget_edit_mode {
                 last_frame = Instant::now();
                 std::thread::sleep(Duration::from_millis(80));
                 continue;
@@ -851,7 +914,7 @@ pub fn run_daemon(open_ui_on_start: bool) {
                     Some(WallpaperKind::Shader(p)) => Some(p.index()),
                     _ => None,
                 };
-                if let Some(r) = &mut s.renderer {
+                    if let Some(r) = &mut s.renderer {
                     r.render(
                         preset_idx,
                         anim_time,
@@ -863,9 +926,15 @@ pub fn run_daemon(open_ui_on_start: bool) {
                         &sys_stats,
                         &now_playing,
                         &weather_snap,
+                        widget_edit_mode,
                     );
                     if frame_count == 0 {
                         log_line(&format!("First frame rendered! preset={:?} res={}x{}", preset_idx, s.info.width, s.info.height));
+                    }
+                }
+                if widget_edit_mode {
+                    if let Some(ov) = &mut s.widget_overlay {
+                        ov.update(&cfg, &audio_snap, &sys_stats, &now_playing, &weather_snap, bypass_budget);
                     }
                 }
             }

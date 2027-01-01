@@ -9,12 +9,19 @@ Built for **near-zero RAM overhead**, **smooth 60 FPS GPU rendering**, and **uni
 ## Download & Install (Windows 10/11)
 
 Grab the latest release from [GitHub Releases](https://github.com/amith99-99/rustwall/releases/latest):
-- **`RustWall-Setup-v2.3.0.exe`** — Recommended installer (Start Menu, Desktop shortcut, optional Start with Windows, clean uninstaller)
+- **`RustWall-Setup-v2.4.0.exe`** — Recommended installer (Start Menu, Desktop shortcut, optional Start with Windows, clean uninstaller)
 - **`RustWall.exe`** — Standalone portable executable
 
 ---
 
-## What's New in v2.3.0
+## What's New in v2.4.0
+- **Live Direct-on-Desktop Widget Arrange Mode** — Click **Arrange on Desktop** to drag ANY widget directly across your live Windows wallpaper (videos, shaders, images, GIFs, web & apps!), **scroll wheel to resize**, and **right-click or press ESC** to save & lock!
+- **Widget Library — 18 Original Themed Sets (108 Widget Cards!)**:
+  - **`Aura`**, **`Blueprint`**, **`Frost`**, **`Terminal`**, **`Paper`**, **`Neon`**, **`Obsidian`**, **`Tube`**, **`LCD`**, **`Orbit`**, **`Solar`**, **`Poster`**, **`Emerald`**, **`Arctic`**, **`Vapor`**, **`Crimson`**, **`Brutalist`**, and **`RustForge`**!
+  - Real Direct2D visual rendering on your desktop with **drafting grids**, **CRT scanlines**, **luminous halos**, **corner ticks**, custom typography ink, and rounded/sharp borders!
+  - Left category rail (`Everything`, `Clocks`, `Calendar`, `Computer`, `Music`, `Weather`, `Battery`), live search, **`Add the whole set`** 1-click apply, or tap any individual widget!
+
+## Previously in v2.3.0
 - **Live Animated Video Wallpaper Catalogs (Zero API Key!)**:
   - **MotionBGs Live** (`motionbgs.com`) — Searchable 4K/HD animated `.mp4` wallpapers with 1-click download & apply!
   - **Wallsflow Live** (`wallsflow.com`) — Curated live `.mp4` wallpapers with category filters (`All`, `Anime`, `Cars`, `Nature`, `Space`, `Winter`).

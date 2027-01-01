@@ -8,14 +8,16 @@
 use crate::config::AppConfig;
 use crate::discover::WeatherInfo;
 use crate::engine::audio::AudioSnapshot;
-use crate::engine::d3d_renderer::{self, WidgetFonts};
+use crate::engine::d3d_renderer::{self, WidgetFonts, WidgetHitBox};
 use crate::engine::media_info::NowPlaying;
 use crate::engine::sysmon::SysStats;
 use crate::win::desktop::DesktopHost;
 use crate::win::monitors::MonitorInfo;
+use std::cell::RefCell;
+use std::collections::VecDeque;
 use std::time::{Duration, Instant};
 use windows::core::{w, PCWSTR};
-use windows::Win32::Foundation::{COLORREF, HWND, POINT, RECT, SIZE};
+use windows::Win32::Foundation::{COLORREF, HWND, LPARAM, LRESULT, POINT, RECT, SIZE, WPARAM};
 use windows::Win32::Graphics::Direct2D::Common::{
     D2D1_ALPHA_MODE_PREMULTIPLIED, D2D1_COLOR_F, D2D1_PIXEL_FORMAT,
 };
@@ -30,24 +32,136 @@ use windows::Win32::Graphics::Gdi::{
     BITMAPINFOHEADER, BI_RGB, BLENDFUNCTION, DIB_RGB_COLORS, HBITMAP, HDC, HGDIOBJ,
 };
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
+use windows::Win32::UI::Input::KeyboardAndMouse::{ReleaseCapture, SetCapture};
 use windows::Win32::UI::WindowsAndMessaging::{
-    CreateWindowExW, DefWindowProcW, DestroyWindow, FindWindowW, RegisterClassW,
-    SetWindowLongPtrW, SetWindowPos, ShowWindow, UpdateLayeredWindow, GWLP_HWNDPARENT,
-    HWND_BOTTOM, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_SHOWWINDOW, SW_SHOWNOACTIVATE,
-    ULW_ALPHA, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TRANSPARENT, WS_POPUP,
+    CreateWindowExW, DefWindowProcW, DestroyWindow, FindWindowW, GetWindowLongPtrW, RegisterClassW,
+    SetForegroundWindow, SetWindowLongPtrW, SetWindowPos, ShowWindow, UpdateLayeredWindow,
+    GWLP_HWNDPARENT, GWL_EXSTYLE, HWND_BOTTOM, HWND_TOPMOST, SWP_FRAMECHANGED, SWP_NOACTIVATE,
+    SWP_NOMOVE, SWP_NOSIZE, SWP_SHOWWINDOW, SW_SHOWNOACTIVATE, ULW_ALPHA, WM_KEYDOWN,
+    WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_RBUTTONUP, WS_EX_LAYERED,
+    WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TRANSPARENT, WS_POPUP,
 };
 
 const WIDGET_WND_CLASS: PCWSTR = w!("RustWallWidgetWnd_v1");
 
+#[derive(Debug, Clone)]
+pub enum OverlayEvent {
+    MoveWidget { key: &'static str, nx: f32, ny: f32 },
+    CommitMove,
+    ScaleDelta(f32),
+    ExitEdit,
+}
+
+#[derive(Default)]
+struct DragState {
+    edit_mode: bool,
+    hit_boxes: Vec<WidgetHitBox>,
+    surf_w: f32,
+    surf_h: f32,
+    dragging_key: Option<&'static str>,
+    grab_dx: f32,
+    grab_dy: f32,
+    drag_w: f32,
+    drag_h: f32,
+}
+
+thread_local! {
+    static DRAG_STATE: RefCell<DragState> = RefCell::new(DragState::default());
+    static OVERLAY_EVENTS: RefCell<VecDeque<OverlayEvent>> = RefCell::new(VecDeque::new());
+}
+
+pub fn drain_events() -> Vec<OverlayEvent> {
+    OVERLAY_EVENTS.with(|q| q.borrow_mut().drain(..).collect())
+}
+
 static REGISTERED: std::sync::Once = std::sync::Once::new();
+
+fn lp_xy(lparam: LPARAM) -> (f32, f32) {
+    let x = (lparam.0 & 0xFFFF) as i16 as f32;
+    let y = ((lparam.0 >> 16) & 0xFFFF) as i16 as f32;
+    (x, y)
+}
 
 unsafe extern "system" fn widget_wnd_proc(
     hwnd: HWND,
     msg: u32,
-    wparam: windows::Win32::Foundation::WPARAM,
-    lparam: windows::Win32::Foundation::LPARAM,
-) -> windows::Win32::Foundation::LRESULT {
-    DefWindowProcW(hwnd, msg, wparam, lparam)
+    wparam: WPARAM,
+    lparam: LPARAM,
+) -> LRESULT {
+    let editing = DRAG_STATE.with(|s| s.borrow().edit_mode);
+    if !editing {
+        return DefWindowProcW(hwnd, msg, wparam, lparam);
+    }
+    match msg {
+        WM_LBUTTONDOWN => {
+            let (mx, my) = lp_xy(lparam);
+            let picked = DRAG_STATE.with(|s| {
+                let mut st = s.borrow_mut();
+                if let Some(hb) = st.hit_boxes.iter().rev().find(|h| {
+                    mx >= h.x - 8.0 && mx <= h.x + h.w + 8.0 && my >= h.y - 26.0 && my <= h.y + h.h + 8.0
+                }).cloned() {
+                    st.dragging_key = Some(hb.key);
+                    st.grab_dx = mx - hb.x;
+                    st.grab_dy = my - hb.y;
+                    st.drag_w = hb.w;
+                    st.drag_h = hb.h;
+                    true
+                } else {
+                    false
+                }
+            });
+            if picked {
+                SetCapture(hwnd);
+            }
+            LRESULT(0)
+        }
+        WM_MOUSEMOVE => {
+            let (mx, my) = lp_xy(lparam);
+            let moved = DRAG_STATE.with(|s| {
+                let st = s.borrow();
+                if let Some(key) = st.dragging_key {
+                    let denom_x = (st.surf_w - st.drag_w).max(1.0);
+                    let denom_y = (st.surf_h - st.drag_h).max(1.0);
+                    let nx = ((mx - st.grab_dx) / denom_x).clamp(0.0, 1.0);
+                    let ny = ((my - st.grab_dy) / denom_y).clamp(0.0, 1.0);
+                    Some((key, nx, ny))
+                } else {
+                    None
+                }
+            });
+            if let Some((key, nx, ny)) = moved {
+                OVERLAY_EVENTS.with(|q| q.borrow_mut().push_back(OverlayEvent::MoveWidget { key, nx, ny }));
+            }
+            LRESULT(0)
+        }
+        WM_LBUTTONUP => {
+            let was_drag = DRAG_STATE.with(|s| s.borrow_mut().dragging_key.take().is_some());
+            if was_drag {
+                let _ = ReleaseCapture();
+                OVERLAY_EVENTS.with(|q| q.borrow_mut().push_back(OverlayEvent::CommitMove));
+            }
+            LRESULT(0)
+        }
+        WM_MOUSEWHEEL => {
+            let delta = ((wparam.0 >> 16) & 0xFFFF) as i16 as f32 / 120.0;
+            if delta.abs() > 0.01 {
+                OVERLAY_EVENTS.with(|q| q.borrow_mut().push_back(OverlayEvent::ScaleDelta(delta * 0.06)));
+            }
+            LRESULT(0)
+        }
+        WM_RBUTTONUP => {
+            OVERLAY_EVENTS.with(|q| q.borrow_mut().push_back(OverlayEvent::ExitEdit));
+            LRESULT(0)
+        }
+        WM_KEYDOWN => {
+            if wparam.0 == 0x1B { // VK_ESCAPE
+                OVERLAY_EVENTS.with(|q| q.borrow_mut().push_back(OverlayEvent::ExitEdit));
+                return LRESULT(0);
+            }
+            DefWindowProcW(hwnd, msg, wparam, lparam)
+        }
+        _ => DefWindowProcW(hwnd, msg, wparam, lparam),
+    }
 }
 
 pub fn any_widget_enabled(cfg: &AppConfig) -> bool {
@@ -79,6 +193,7 @@ pub struct WidgetOverlay {
     fonts: WidgetFonts,
     last_draw: Instant,
     last_z_fix: Instant,
+    edit_mode: bool,
 }
 
 impl WidgetOverlay {
@@ -187,7 +302,53 @@ impl WidgetOverlay {
                 fonts,
                 last_draw: Instant::now() - Duration::from_secs(5),
                 last_z_fix: Instant::now(),
+                edit_mode: false,
             })
+        }
+    }
+
+    pub fn set_edit_mode(&mut self, enable: bool) {
+        if self.edit_mode == enable {
+            return;
+        }
+        self.edit_mode = enable;
+        DRAG_STATE.with(|s| {
+            let mut st = s.borrow_mut();
+            st.edit_mode = enable;
+            st.dragging_key = None;
+            st.surf_w = self.width as f32;
+            st.surf_h = self.height as f32;
+        });
+        unsafe {
+            let mut ex = GetWindowLongPtrW(self.hwnd, GWL_EXSTYLE);
+            if enable {
+                ex &= !(WS_EX_TRANSPARENT.0 as isize);
+                ex &= !(WS_EX_NOACTIVATE.0 as isize);
+                SetWindowLongPtrW(self.hwnd, GWL_EXSTYLE, ex);
+                let _ = SetWindowPos(
+                    self.hwnd,
+                    HWND_TOPMOST,
+                    self.pos_x,
+                    self.pos_y,
+                    self.width,
+                    self.height,
+                    SWP_SHOWWINDOW | SWP_FRAMECHANGED,
+                );
+                let _ = SetForegroundWindow(self.hwnd);
+            } else {
+                ex |= WS_EX_TRANSPARENT.0 as isize;
+                ex |= WS_EX_NOACTIVATE.0 as isize;
+                SetWindowLongPtrW(self.hwnd, GWL_EXSTYLE, ex);
+                let _ = SetWindowPos(
+                    self.hwnd,
+                    HWND_BOTTOM,
+                    self.pos_x,
+                    self.pos_y,
+                    self.width,
+                    self.height,
+                    SWP_NOACTIVATE | SWP_FRAMECHANGED,
+                );
+            }
         }
     }
 
@@ -201,7 +362,9 @@ impl WidgetOverlay {
         force: bool,
     ) {
         // Smart CPU-friendly refresh interval
-        let min_interval = if (cfg.widgets.show_audio_bars && audio.level > 0.005)
+        let min_interval = if self.edit_mode {
+            Duration::from_millis(16) // ultra-responsive 60 FPS dragging!
+        } else if (cfg.widgets.show_audio_bars && audio.level > 0.005)
             || (cfg.widgets.music_mode && now_playing.playing)
         {
             Duration::from_millis(33) // ~30 FPS for live music bars / spinning vinyl
@@ -247,7 +410,7 @@ impl WidgetOverlay {
                 b: 0.0,
                 a: 0.0,
             }));
-            d3d_renderer::draw_widgets(
+            let hit_boxes = d3d_renderer::draw_widgets(
                 &rt,
                 self.width as f32,
                 self.height as f32,
@@ -257,7 +420,16 @@ impl WidgetOverlay {
                 stats,
                 now_playing,
                 weather,
+                self.edit_mode,
             );
+            if self.edit_mode {
+                DRAG_STATE.with(|s| {
+                    let mut st = s.borrow_mut();
+                    st.hit_boxes = hit_boxes;
+                    st.surf_w = self.width as f32;
+                    st.surf_h = self.height as f32;
+                });
+            }
             let end_res = rt.EndDraw(None, None);
 
             // Check non-zero pixels rendered into DIB
@@ -294,7 +466,7 @@ impl WidgetOverlay {
                 Some(&blend),
                 ULW_ALPHA,
             );
-            if self.last_z_fix.elapsed() >= Duration::from_secs(2) {
+            if !self.edit_mode && self.last_z_fix.elapsed() >= Duration::from_secs(2) {
                 self.last_z_fix = Instant::now();
                 let _ = SetWindowPos(
                     self.hwnd,

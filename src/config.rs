@@ -246,9 +246,38 @@ impl Default for AudioVizStyle {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum WidgetTheme {
+    Frost,
+    Aura,
+    Blueprint,
+    Terminal,
+    Paper,
+    Neon,
+    Obsidian,
+    Tube,
+    Lcd,
+    Orbit,
+    Solar,
+    Poster,
+    Emerald,
+    Arctic,
+    Vapor,
+    Crimson,
+    Brutalist,
+    RustForge,
+}
+
+impl Default for WidgetTheme {
+    fn default() -> Self {
+        WidgetTheme::Frost
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct WidgetConfig {
+    pub widget_theme: WidgetTheme,
     pub show_clock: bool,
     pub clock_24h: bool,
     pub show_date: bool,
@@ -282,6 +311,7 @@ pub struct WidgetConfig {
 impl Default for WidgetConfig {
     fn default() -> Self {
         Self {
+            widget_theme: WidgetTheme::Frost,
             show_clock: true,
             clock_24h: false,
             show_date: true,

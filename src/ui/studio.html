@@ -511,6 +511,126 @@
     color: var(--text-3);
   }
 
+  /* ── WIDGET LIBRARY (18 THEMED SETS!) ── */
+  .wlib-shell {
+    display: grid;
+    grid-template-columns: 158px minmax(0, 1fr);
+    gap: 14px;
+    align-items: start;
+  }
+  .wlib-rail {
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--hairline);
+    border-radius: 14px;
+    padding: 8px;
+  }
+  .wlib-rail-hdr {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-3);
+    padding: 8px 8px 4px;
+  }
+  .wlib-rail-btn {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    border: none;
+    background: transparent;
+    color: var(--text-2);
+    font-family: var(--font);
+    font-size: 12px;
+    font-weight: 500;
+    padding: 6px 9px;
+    border-radius: 8px;
+    cursor: pointer;
+    text-align: left;
+  }
+  .wlib-rail-btn:hover { background: rgba(255,255,255,0.06); color: #fff; }
+  .wlib-rail-btn.active { background: rgba(255,255,255,0.12); color: #fff; font-weight: 600; }
+  .wlib-rail-cnt { font-size: 10.5px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+  .wlib-list { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .wset-band {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--hairline);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+  .wset-band.current { border-color: rgba(241, 100, 42, 0.65); }
+  .wset-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 11px 15px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  }
+  .wset-name { font-size: 14.5px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .wset-desc { font-size: 11.5px; color: var(--text-3); margin-top: 1px; }
+  .wset-active-pill {
+    font-size: 9.5px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 99px;
+    background: rgba(241, 100, 42, 0.2);
+    color: var(--accent);
+    border: 1px solid rgba(241, 100, 42, 0.45);
+  }
+  .wset-stage {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(126px, 1fr));
+    gap: 11px;
+    padding: 18px 16px;
+    align-items: center;
+    background:
+      radial-gradient(circle at 20% 30%, rgba(255,255,255,0.06), transparent 48%),
+      linear-gradient(135deg, #252934 0%, #161821 100%);
+  }
+  .wmini {
+    position: relative;
+    height: 104px;
+    padding: 10px 11px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow: hidden;
+    cursor: pointer;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.34);
+    transition: transform 0.18s var(--ease), box-shadow 0.18s var(--ease);
+  }
+  .wmini:hover { transform: translateY(-2px); box-shadow: 0 12px 26px rgba(0, 0, 0, 0.48); }
+  .wmini-clock { font-size: 24px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.05; }
+  .wmini-sub { font-size: 10px; opacity: 0.78; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wmini-tag { font-size: 9px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.7; }
+  .wmini-bars { display: flex; align-items: flex-end; gap: 3px; height: 28px; }
+  .wmini-bars i { display: block; flex: 1; border-radius: 3px; opacity: 0.92; }
+  .wmini-prog { height: 5px; border-radius: 4px; overflow: hidden; background: rgba(128,128,128,0.28); margin-top: 3px; }
+  .wmini-prog b { display: block; height: 100%; border-radius: 4px; }
+  .wmini-cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; font-size: 8px; text-align: center; opacity: 0.85; margin-top: 4px; }
+  .wmini-cal span.today { border-radius: 3px; font-weight: 700; }
+  .wmini-grid-tex { background-image: linear-gradient(rgba(155,208,255,0.16) 1px, transparent 1px), linear-gradient(90deg, rgba(155,208,255,0.16) 1px, transparent 1px); background-size: 12px 12px; }
+  .wmini-scan-tex { background-image: repeating-linear-gradient(0deg, rgba(255,255,255,0.06) 0px, rgba(255,255,255,0.06) 1px, transparent 1px, transparent 4px); }
+  .arrange-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 11px 14px;
+    margin-bottom: 12px;
+    border-radius: 13px;
+    border: 1px solid rgba(241, 100, 42, 0.5);
+    background: linear-gradient(90deg, rgba(241,100,42,0.18), rgba(241,100,42,0.05));
+    font-size: 12px;
+  }
+
   /* ── DENSE DISCOVER GALLERY + INFINITE SCROLL ── */
   .disc-grid {
     display: grid;
@@ -1199,7 +1319,7 @@
       <img id="brandLogo" alt="RustWall" />
       <div>
         <div class="brand-title">RustWall</div>
-        <div class="brand-sub" id="brandVer">Studio v2.3.0</div>
+        <div class="brand-sub" id="brandVer">Studio v2.4.0</div>
       </div>
     </div>
 
@@ -2326,8 +2446,187 @@ function posChips(attr, cur, includeCenter = false) {
   ).join('');
 }
 
+let WIDGET_TAB = 'library'; // 'desktop' | 'library'
+let WIDGET_CAT = 'all';
+let WIDGET_SEARCH = '';
+let WIDGET_EDIT_ON = false;
+
+const WIDGET_SETS = [
+  { id:'Aura', name:'Aura', desc:'Luminous mesh gradients & floating capsule shapes', bg:'linear-gradient(155deg,#3e64ff 0%,#8338ec 52%,#ff5c8a 100%)', fg:'#fff', dim:'rgba(255,255,255,0.82)', border:'rgba(255,255,255,0.4)', accent:'#ff709e', r:'22px', tex:'' },
+  { id:'Blueprint', name:'Blueprint', desc:'Architectural drafting grid & technical precision', bg:'#0e366b', fg:'#f0f7ff', dim:'#a5d0ff', border:'rgba(148,209,255,0.72)', accent:'#ffcc38', r:'4px', tex:'wmini-grid-tex' },
+  { id:'Frost', name:'Frost', desc:'Apple macOS Sequoia translucent frosted glass', bg:'rgba(20,24,36,0.68)', fg:'#fafbff', dim:'#b8c4dc', border:'rgba(255,255,255,0.22)', accent:'#f1642a', r:'15px', tex:'' },
+  { id:'Terminal', name:'Terminal', desc:'Phosphor green hacker CRT with scanlines', bg:'#06110a', fg:'#55ff8c', dim:'#33b860', border:'rgba(66,235,117,0.52)', accent:'#78ff9f', r:'3px', tex:'wmini-scan-tex' },
+  { id:'Paper', name:'Paper', desc:'Warm archival stationery card with charcoal ink', bg:'#f5f0e3', fg:'#181a1f', dim:'#57544c', border:'rgba(24,26,31,0.24)', accent:'#d64224', r:'8px', tex:'' },
+  { id:'Neon', name:'Neon', desc:'Cyberpunk electric cyan rim & magenta glow', bg:'linear-gradient(145deg,#120a2c 0%,#080515 100%)', fg:'#f5faff', dim:'#a8e0ff', border:'rgba(0,234,255,0.7)', accent:'#ff38a8', r:'12px', tex:'' },
+  { id:'Obsidian', name:'Obsidian', desc:'Stealth matte black minimalism & hairline trim', bg:'#08080b', fg:'#f5f5f7', dim:'#9498a6', border:'rgba(255,255,255,0.14)', accent:'#f1642a', r:'12px', tex:'' },
+  { id:'Tube', name:'Tube', desc:'Warm retro Nixie filament amber glow', bg:'#170c06', fg:'#ffa838', dim:'#d67a33', border:'rgba(255,138,36,0.58)', accent:'#ff851a', r:'10px', tex:'' },
+  { id:'Lcd', name:'LCD', desc:'Classic olive-grey dot-matrix pocket display', bg:'#a3b38f', fg:'#172114', dim:'#33422b', border:'rgba(23,33,20,0.55)', accent:'#1f381a', r:'5px', tex:'wmini-scan-tex' },
+  { id:'Orbit', name:'Orbit', desc:'Minimal orbital blue radar rings & telemetry', bg:'linear-gradient(145deg,#0d1b30 0%,#08101c 100%)', fg:'#eff8ff', dim:'#9ec7eb', border:'rgba(107,194,255,0.45)', accent:'#47d1ff', r:'20px', tex:'' },
+  { id:'Solar', name:'Solar', desc:'Golden sunrise amber to terracotta glass', bg:'linear-gradient(155deg,#52200e 0%,#260e08 100%)', fg:'#fff5e6', dim:'#ffc999', border:'rgba(255,158,61,0.5)', accent:'#ffc22e', r:'16px', tex:'' },
+  { id:'Poster', name:'Poster', desc:'Bold Swiss editorial vermilion & yellow blocks', bg:'#ef3d2e', fg:'#fffdf5', dim:'#ffdcd4', border:'rgba(255,255,255,0.55)', accent:'#ffea38', r:'2px', tex:'' },
+  { id:'Emerald', name:'Emerald', desc:'Botanical deep forest glass with mint highlights', bg:'linear-gradient(155deg,#083326 0%,#051b14 100%)', fg:'#ebfff5', dim:'#94e0bd', border:'rgba(61,224,158,0.44)', accent:'#38f0a3', r:'14px', tex:'' },
+  { id:'Arctic', name:'Arctic', desc:'Crisp icy sky crystal glass with dark navy type', bg:'linear-gradient(155deg,#d6ecff 0%,#b8d8f5 100%)', fg:'#0f243d', dim:'#33577a', border:'rgba(255,255,255,0.85)', accent:'#0f75eb', r:'16px', tex:'' },
+  { id:'Vapor', name:'Vapor', desc:'Dreamwave lavender & peach soft glow', bg:'linear-gradient(155deg,#3b2054 0%,#241236 100%)', fg:'#fff0fa', dim:'#ebc2f0', border:'rgba(255,158,219,0.52)', accent:'#61f0e0', r:'19px', tex:'' },
+  { id:'Crimson', name:'Crimson', desc:'Tactical dark carbon & sharp red telemetry', bg:'#17080a', fg:'#fff2f2', dim:'#dba3a8', border:'rgba(245,46,61,0.58)', accent:'#ff3347', r:'7px', tex:'' },
+  { id:'Brutalist', name:'Brutalist', desc:'High-contrast stark white with heavy black border', bg:'#fafaf5', fg:'#0a0a0a', dim:'#424242', border:'#0a0a0a', accent:'#fa381a', r:'0px', tex:'' },
+  { id:'RustForge', name:'RustForge', desc:'Signature RustWall brushed bronze & ember glow', bg:'linear-gradient(155deg,#24150e 0%,#120a07 100%)', fg:'#fff2e6', dim:'#e0b899', border:'rgba(241,100,42,0.62)', accent:'#f9762e', r:'11px', tex:'' },
+];
+
+function applyWidgetSet(setObj) {
+  const wg = STATE.cfg.widgets;
+  wg.widget_theme = setObj.id;
+  const h = setObj.accent.replace('#', '');
+  wg.audio_bar_color = [parseInt(h.slice(0,2),16)/255, parseInt(h.slice(2,4),16)/255, parseInt(h.slice(4,6),16)/255];
+  wg.show_clock = true;
+  wg.show_date = true;
+  wg.show_calendar = true;
+  wg.show_system_stats = true;
+  wg.show_now_playing = true;
+  wg.show_weather = true;
+  wg.show_audio_bars = true;
+  wg.show_battery = true;
+  wg.custom_positions = {
+    clock: [0.03, 0.05],
+    weather: [0.80, 0.05],
+    calendar: [0.80, 0.24],
+    stats: [0.03, 0.72],
+    battery: [0.03, 0.62],
+    now_playing: [0.74, 0.76]
+  };
+  syncConfig(true);
+  toast(setObj.name + ' widget set applied live!');
+  renderWidgets(document.getElementById('content'));
+}
+
 function renderWidgets(root) {
   const wg = STATE.cfg.widgets;
+  const curTheme = wg.widget_theme || 'Frost';
+
+  const headerHtml = `
+    <div class="page-header" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+      <div>
+        <div class="page-title">Desktop Widgets Studio</div>
+        <div class="page-sub">18 themed widget sets · Drag directly on your live Windows desktop or inside Studio!</div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <div class="seg">
+          <button class="${WIDGET_TAB==='desktop'?'active':''}" id="wtDesktop">Desktop</button>
+          <button class="${WIDGET_TAB==='library'?'active':''}" id="wtLibrary">Library (${WIDGET_SETS.length} Sets · ${WIDGET_SETS.length*6})</button>
+        </div>
+        <button class="btn-primary" id="arrangeLiveBtn" style="height:32px;padding:0 14px;font-size:12px">
+          ${WIDGET_EDIT_ON ? 'Lock & Save Desktop' : 'Arrange on Desktop'}
+        </button>
+      </div>
+    </div>
+  `;
+
+  if (WIDGET_TAB === 'library') {
+    const q = WIDGET_SEARCH.trim().toLowerCase();
+    const filtered = WIDGET_SETS.filter(s =>
+      !q || s.name.toLowerCase().includes(q) || s.desc.toLowerCase().includes(q)
+    );
+    const cats = [
+      ['all', 'Everything', WIDGET_SETS.length * 6],
+      ['clock', 'Clocks', WIDGET_SETS.length],
+      ['calendar', 'Calendar', WIDGET_SETS.length],
+      ['stats', 'Computer', WIDGET_SETS.length],
+      ['music', 'Music', WIDGET_SETS.length],
+      ['weather', 'Weather', WIDGET_SETS.length],
+      ['battery', 'Battery', WIDGET_SETS.length],
+    ];
+    const now = new Date();
+    const hhmm = String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
+    const dayNum = now.getDate();
+    const dayName = now.toLocaleDateString('en-US',{weekday:'short'});
+    const monName = now.toLocaleDateString('en-US',{month:'short'});
+
+    const miniTile = (s, type) => {
+      const style = `background:${s.bg};color:${s.fg};border:1px solid ${s.border};border-radius:${s.r};`;
+      const cls = `wmini ${s.tex}`;
+      if (type === 'clock') return `<div class="${cls}" style="${style}" data-addone="${s.id}:show_clock" title="Click to add ${s.name} Clock"><span class="wmini-tag">Clock</span><div class="wmini-clock">${hhmm}</div><div class="wmini-sub" style="color:${s.dim}">${dayName}, ${dayNum} ${monName}</div></div>`;
+      if (type === 'calendar') return `<div class="${cls}" style="${style}" data-addone="${s.id}:show_calendar" title="Click to add ${s.name} Calendar"><span class="wmini-tag" style="color:${s.accent}">${monName.toUpperCase()}</span><div class="wmini-cal">${Array.from({length:21},(_,i)=>`<span class="${i===10?'today':''}" style="${i===10?`background:${s.accent};color:#fff`:''}">${i+1}</span>`).join('')}</div></div>`;
+      if (type === 'stats') return `<div class="${cls}" style="${style}" data-addone="${s.id}:show_system_stats" title="Click to add ${s.name} CPU/RAM"><span class="wmini-tag">System</span><div><div class="wmini-sub">CPU <b>18%</b></div><div class="wmini-prog"><b style="width:28%;background:${s.accent}"></b></div></div><div><div class="wmini-sub">RAM <b>54%</b></div><div class="wmini-prog"><b style="width:54%;background:${s.fg}"></b></div></div></div>`;
+      if (type === 'music') return `<div class="${cls}" style="${style}" data-addone="${s.id}:show_now_playing" title="Click to add ${s.name} Music"><span class="wmini-tag">Music</span><div class="wmini-bars">${[35,68,90,52,78,44,64,30].map(v=>`<i style="height:${v}%;background:${s.accent}"></i>`).join('')}</div><div class="wmini-sub" style="color:${s.dim}">Now Playing</div></div>`;
+      if (type === 'weather') return `<div class="${cls}" style="${style}" data-addone="${s.id}:show_weather" title="Click to add ${s.name} Weather"><span class="wmini-tag">Weather</span><div class="wmini-clock">22°</div><div class="wmini-sub" style="color:${s.dim}">Clear Sky</div></div>`;
+      return `<div class="${cls}" style="${style}" data-addone="${s.id}:show_battery" title="Click to add ${s.name} Battery"><span class="wmini-tag">Power</span><div class="wmini-clock" style="font-size:20px">96%</div><div class="wmini-prog"><b style="width:96%;background:${s.accent}"></b></div></div>`;
+    };
+
+    const showTypes = WIDGET_CAT === 'all'
+      ? ['clock','calendar','stats','music','weather','battery']
+      : [WIDGET_CAT];
+
+    root.innerHTML = headerHtml + `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px">
+        <div style="font-size:12px;color:var(--text-2)">Active theme: <b style="color:var(--accent)">${curTheme}</b> · Click <b>Add the whole set</b> or tap any individual widget!</div>
+        <input class="search-input" id="wlibSearch" style="max-width:240px;height:30px;padding:0 12px" placeholder="Search widgets &amp; sets…" value="${escapeAttr(WIDGET_SEARCH)}"/>
+      </div>
+      <div class="wlib-shell">
+        <aside class="wlib-rail">
+          ${cats.map(([k,l,c]) => `
+            <button class="wlib-rail-btn ${WIDGET_CAT===k?'active':''}" data-wcat="${k}">
+              <span>${l}</span><span class="wlib-rail-cnt">${c}</span>
+            </button>
+          `).join('')}
+          <div class="wlib-rail-hdr">Sets</div>
+          ${WIDGET_SETS.map(s => `
+            <button class="wlib-rail-btn ${curTheme===s.id?'active':''}" data-wjump="${s.id}">
+              <span>${s.name}</span><span class="wlib-rail-cnt">6</span>
+            </button>
+          `).join('')}
+        </aside>
+        <div class="wlib-list">
+          ${filtered.map(s => `
+            <section class="wset-band ${curTheme===s.id?'current':''}" id="wset-${s.id}">
+              <div class="wset-head">
+                <div>
+                  <div class="wset-name">${s.name} ${curTheme===s.id ? '<span class="wset-active-pill">Active</span>' : ''}</div>
+                  <div class="wset-desc">${s.desc}</div>
+                </div>
+                <button class="glass-btn" data-applyset="${s.id}">Add the whole set</button>
+              </div>
+              <div class="wset-stage">
+                ${showTypes.map(t => miniTile(s, t)).join('')}
+              </div>
+            </section>
+          `).join('')}
+          ${filtered.length === 0 ? `<div class="empty"><h3>No matching sets</h3><p>Try searching Blueprint, Aura, Terminal, Paper, or Frost.</p></div>` : ''}
+        </div>
+      </div>
+    `;
+
+    document.getElementById('wtDesktop').onclick = () => { WIDGET_TAB = 'desktop'; renderWidgets(root); };
+    document.getElementById('wtLibrary').onclick = () => { WIDGET_TAB = 'library'; renderWidgets(root); };
+    document.getElementById('arrangeLiveBtn').onclick = () => {
+      WIDGET_EDIT_ON = !WIDGET_EDIT_ON;
+      post('widget_edit_mode', { enabled: WIDGET_EDIT_ON });
+      renderWidgets(root);
+    };
+    const ws = document.getElementById('wlibSearch');
+    if (ws) ws.oninput = () => { WIDGET_SEARCH = ws.value; renderWidgets(root); const el = document.getElementById('wlibSearch'); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } };
+    root.querySelectorAll('[data-wcat]').forEach(b => b.onclick = () => { WIDGET_CAT = b.dataset.wcat; renderWidgets(root); });
+    root.querySelectorAll('[data-wjump]').forEach(b => b.onclick = () => {
+      const target = document.getElementById('wset-' + b.dataset.wjump);
+      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    root.querySelectorAll('[data-applyset]').forEach(b => b.onclick = () => {
+      const found = WIDGET_SETS.find(x => x.id === b.dataset.applyset);
+      if (found) applyWidgetSet(found);
+    });
+    root.querySelectorAll('[data-addone]').forEach(el => el.onclick = () => {
+      const [sid, field] = el.dataset.addone.split(':');
+      const found = WIDGET_SETS.find(x => x.id === sid);
+      if (found) {
+        wg.widget_theme = found.id;
+        wg[field] = true;
+        if (field === 'show_now_playing') wg.show_audio_bars = true;
+        syncConfig(true);
+        toast(`Added ${found.name} widget!`);
+        renderWidgets(root);
+      }
+    });
+    return;
+  }
+
   const rgbHex = '#' + wg.audio_bar_color.map(c => Math.round(c * 255).toString(16).padStart(2, '0')).join('');
   const cp = wg.custom_positions || {};
   const defaultPct = (pos) => {
@@ -2347,12 +2646,9 @@ function renderWidgets(root) {
     ['weather', 'Weather', wg.show_weather, wg.weather_position],
   ].filter(d => d[2]);
 
-  root.innerHTML = `
-    <div class="page-header" style="display:flex;justify-content:space-between;align-items:flex-end">
-      <div>
-        <div class="page-title">Desktop Widgets &amp; Layout Studio</div>
-        <div class="page-sub">Drag any widget freely on the desktop canvas below — updates live on your desktop!</div>
-      </div>
+  root.innerHTML = headerHtml + `
+    <div class="arrange-banner">
+      <div><b>Tip:</b> Click <b>Arrange on Desktop</b> to grab &amp; move widgets straight on your live Windows wallpaper (scroll wheel to resize, right-click or ESC to save &amp; lock)!</div>
       <button class="glass-btn" id="resetPosBtn">Reset Positions</button>
     </div>
 
@@ -2536,6 +2832,16 @@ function renderWidgets(root) {
   }
   const rp = document.getElementById('resetPosBtn');
   if (rp) rp.onclick = () => { wg.custom_positions = {}; syncConfig(true); renderWidgets(root); toast('Widget positions reset'); };
+  const wtd = document.getElementById('wtDesktop');
+  if (wtd) wtd.onclick = () => { WIDGET_TAB = 'desktop'; renderWidgets(root); };
+  const wtl = document.getElementById('wtLibrary');
+  if (wtl) wtl.onclick = () => { WIDGET_TAB = 'library'; renderWidgets(root); };
+  const alb = document.getElementById('arrangeLiveBtn');
+  if (alb) alb.onclick = () => {
+    WIDGET_EDIT_ON = !WIDGET_EDIT_ON;
+    post('widget_edit_mode', { enabled: WIDGET_EDIT_ON });
+    renderWidgets(root);
+  };
 
   // Wire smooth drag-and-drop on Visual Widget Canvas!
   const canvas = document.getElementById('widgetCanvas');

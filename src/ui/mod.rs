@@ -463,6 +463,19 @@ pub fn run_ui() {
                             cfg.start_with_windows = autostart::is_enabled();
                         }
                     }
+                    "widget_edit_mode" => {
+                        let enable = msg.enabled.unwrap_or(true);
+                        ipc::send_command(&IpcCommand::SetWidgetEditMode(enable));
+                        if enable {
+                            let _ = webview.evaluate_script(
+                                "window.__RUSTWALL_TOAST__('Desktop Arrange Mode ON — Drag widgets, scroll to scale, Right-click or ESC to lock!');",
+                            );
+                        } else {
+                            let _ = webview.evaluate_script(
+                                "window.__RUSTWALL_TOAST__('Desktop widgets locked & saved!');",
+                            );
+                        }
+                    }
                     "quit" => {
                         ipc::send_command(&IpcCommand::Exit);
                         *control_flow = ControlFlow::Exit;

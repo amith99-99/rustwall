@@ -490,6 +490,7 @@ impl D3DRenderer {
         stats: &SysStats,
         now_playing: &NowPlaying,
         weather: &WeatherInfo,
+        skip_widgets: bool,
     ) {
         // Advance animated GIF frame if applicable
         if shader_preset.is_none() {
@@ -596,7 +597,7 @@ impl D3DRenderer {
 
             // Render crisp Direct2D/DirectWrite overlay widgets
             let wg = &cfg.widgets;
-            if wg.show_clock
+            if !skip_widgets && (wg.show_clock
                 || wg.show_analog_clock
                 || wg.show_system_stats
                 || wg.show_battery
@@ -605,7 +606,7 @@ impl D3DRenderer {
                 || wg.show_greeting
                 || wg.show_weather
                 || wg.music_mode
-                || wg.show_audio_bars
+                || wg.show_audio_bars)
             {
                 self.render_widgets(cfg, audio, stats, now_playing, weather);
             }
@@ -629,7 +630,7 @@ impl D3DRenderer {
             return;
         };
         rt.BeginDraw();
-        draw_widgets(
+        let _ = draw_widgets(
             rt,
             self.width as f32,
             self.height as f32,
@@ -639,8 +640,207 @@ impl D3DRenderer {
             stats,
             now_playing,
             weather,
+            false,
         );
         let _ = rt.EndDraw(None, None);
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct WidgetHitBox {
+    pub key: &'static str,
+    pub label: &'static str,
+    pub x: f32,
+    pub y: f32,
+    pub w: f32,
+    pub h: f32,
+}
+
+#[derive(Clone, Copy)]
+enum ThemeDecor {
+    None,
+    Grid,
+    Scanlines,
+    CornerTicks,
+    Halo,
+}
+
+#[derive(Clone, Copy)]
+struct ThemePalette {
+    bg: (f32, f32, f32, f32),
+    fg: (f32, f32, f32),
+    dim: (f32, f32, f32),
+    border: (f32, f32, f32, f32),
+    accent: (f32, f32, f32),
+    radius_mul: f32,
+    decor: ThemeDecor,
+}
+
+fn theme_palette(theme: crate::config::WidgetTheme) -> ThemePalette {
+    use crate::config::WidgetTheme as T;
+    match theme {
+        T::Frost => ThemePalette {
+            bg: (0.07, 0.08, 0.12, 0.54),
+            fg: (0.98, 0.98, 1.0),
+            dim: (0.82, 0.86, 0.94),
+            border: (1.0, 1.0, 1.0, 0.20),
+            accent: (0.95, 0.39, 0.16),
+            radius_mul: 1.0,
+            decor: ThemeDecor::None,
+        },
+        T::Aura => ThemePalette {
+            bg: (0.14, 0.12, 0.30, 0.72),
+            fg: (1.0, 0.98, 1.0),
+            dim: (0.84, 0.80, 0.98),
+            border: (0.68, 0.56, 1.0, 0.44),
+            accent: (1.0, 0.44, 0.62),
+            radius_mul: 1.55,
+            decor: ThemeDecor::Halo,
+        },
+        T::Blueprint => ThemePalette {
+            bg: (0.06, 0.21, 0.42, 0.88),
+            fg: (0.95, 0.98, 1.0),
+            dim: (0.66, 0.84, 1.0),
+            border: (0.58, 0.82, 1.0, 0.68),
+            accent: (1.0, 0.80, 0.22),
+            radius_mul: 0.2,
+            decor: ThemeDecor::Grid,
+        },
+        T::Terminal => ThemePalette {
+            bg: (0.02, 0.05, 0.03, 0.90),
+            fg: (0.34, 1.0, 0.55),
+            dim: (0.20, 0.74, 0.38),
+            border: (0.26, 0.92, 0.46, 0.52),
+            accent: (0.48, 1.0, 0.62),
+            radius_mul: 0.18,
+            decor: ThemeDecor::Scanlines,
+        },
+        T::Paper => ThemePalette {
+            bg: (0.96, 0.94, 0.89, 0.94),
+            fg: (0.10, 0.11, 0.13),
+            dim: (0.34, 0.33, 0.30),
+            border: (0.12, 0.12, 0.12, 0.22),
+            accent: (0.84, 0.26, 0.14),
+            radius_mul: 0.55,
+            decor: ThemeDecor::None,
+        },
+        T::Neon => ThemePalette {
+            bg: (0.05, 0.03, 0.11, 0.78),
+            fg: (0.96, 0.98, 1.0),
+            dim: (0.66, 0.88, 1.0),
+            border: (0.0, 0.92, 1.0, 0.65),
+            accent: (1.0, 0.22, 0.66),
+            radius_mul: 0.9,
+            decor: ThemeDecor::Halo,
+        },
+        T::Obsidian => ThemePalette {
+            bg: (0.03, 0.03, 0.04, 0.88),
+            fg: (0.96, 0.96, 0.97),
+            dim: (0.58, 0.60, 0.65),
+            border: (1.0, 1.0, 1.0, 0.12),
+            accent: (0.95, 0.39, 0.16),
+            radius_mul: 0.85,
+            decor: ThemeDecor::None,
+        },
+        T::Tube => ThemePalette {
+            bg: (0.08, 0.04, 0.02, 0.86),
+            fg: (1.0, 0.66, 0.22),
+            dim: (0.84, 0.48, 0.20),
+            border: (1.0, 0.54, 0.14, 0.58),
+            accent: (1.0, 0.52, 0.10),
+            radius_mul: 0.75,
+            decor: ThemeDecor::Halo,
+        },
+        T::Lcd => ThemePalette {
+            bg: (0.64, 0.70, 0.56, 0.94),
+            fg: (0.09, 0.13, 0.08),
+            dim: (0.20, 0.26, 0.17),
+            border: (0.14, 0.18, 0.12, 0.55),
+            accent: (0.12, 0.22, 0.10),
+            radius_mul: 0.28,
+            decor: ThemeDecor::Scanlines,
+        },
+        T::Orbit => ThemePalette {
+            bg: (0.05, 0.08, 0.14, 0.66),
+            fg: (0.94, 0.98, 1.0),
+            dim: (0.62, 0.78, 0.92),
+            border: (0.42, 0.76, 1.0, 0.42),
+            accent: (0.28, 0.82, 1.0),
+            radius_mul: 1.45,
+            decor: ThemeDecor::Halo,
+        },
+        T::Solar => ThemePalette {
+            bg: (0.24, 0.09, 0.05, 0.78),
+            fg: (1.0, 0.96, 0.90),
+            dim: (1.0, 0.80, 0.60),
+            border: (1.0, 0.62, 0.24, 0.48),
+            accent: (1.0, 0.76, 0.18),
+            radius_mul: 1.15,
+            decor: ThemeDecor::Halo,
+        },
+        T::Poster => ThemePalette {
+            bg: (0.94, 0.24, 0.18, 0.92),
+            fg: (1.0, 0.99, 0.96),
+            dim: (1.0, 0.86, 0.82),
+            border: (1.0, 1.0, 1.0, 0.52),
+            accent: (1.0, 0.92, 0.22),
+            radius_mul: 0.15,
+            decor: ThemeDecor::CornerTicks,
+        },
+        T::Emerald => ThemePalette {
+            bg: (0.03, 0.16, 0.12, 0.82),
+            fg: (0.92, 1.0, 0.96),
+            dim: (0.58, 0.88, 0.74),
+            border: (0.24, 0.88, 0.62, 0.44),
+            accent: (0.22, 0.94, 0.64),
+            radius_mul: 1.0,
+            decor: ThemeDecor::None,
+        },
+        T::Arctic => ThemePalette {
+            bg: (0.78, 0.89, 0.98, 0.80),
+            fg: (0.06, 0.14, 0.24),
+            dim: (0.20, 0.34, 0.48),
+            border: (1.0, 1.0, 1.0, 0.78),
+            accent: (0.06, 0.46, 0.92),
+            radius_mul: 1.1,
+            decor: ThemeDecor::None,
+        },
+        T::Vapor => ThemePalette {
+            bg: (0.20, 0.11, 0.28, 0.76),
+            fg: (1.0, 0.94, 0.98),
+            dim: (0.92, 0.76, 0.94),
+            border: (1.0, 0.62, 0.86, 0.48),
+            accent: (0.38, 0.94, 0.88),
+            radius_mul: 1.4,
+            decor: ThemeDecor::Halo,
+        },
+        T::Crimson => ThemePalette {
+            bg: (0.09, 0.03, 0.04, 0.88),
+            fg: (1.0, 0.95, 0.95),
+            dim: (0.86, 0.64, 0.66),
+            border: (0.96, 0.18, 0.24, 0.56),
+            accent: (1.0, 0.20, 0.28),
+            radius_mul: 0.45,
+            decor: ThemeDecor::CornerTicks,
+        },
+        T::Brutalist => ThemePalette {
+            bg: (0.98, 0.98, 0.96, 0.96),
+            fg: (0.04, 0.04, 0.04),
+            dim: (0.26, 0.26, 0.26),
+            border: (0.04, 0.04, 0.04, 0.95),
+            accent: (0.98, 0.22, 0.10),
+            radius_mul: 0.0,
+            decor: ThemeDecor::CornerTicks,
+        },
+        T::RustForge => ThemePalette {
+            bg: (0.11, 0.07, 0.05, 0.86),
+            fg: (1.0, 0.95, 0.90),
+            dim: (0.88, 0.72, 0.60),
+            border: (0.95, 0.39, 0.16, 0.58),
+            accent: (0.98, 0.46, 0.18),
+            radius_mul: 0.75,
+            decor: ThemeDecor::CornerTicks,
+        },
     }
 }
 
@@ -655,13 +855,20 @@ pub unsafe fn draw_widgets(
     stats: &SysStats,
     now_playing: &NowPlaying,
     weather: &WeatherInfo,
-) {
+    edit_mode: bool,
+) -> Vec<WidgetHitBox> {
     let wg = &cfg.widgets;
+    let mut hit_boxes: Vec<WidgetHitBox> = Vec::new();
     let user_scale = wg.widget_scale.clamp(0.6, 1.8);
     let scale = (h / 1080.0).clamp(0.75, 1.8) * user_scale;
     let alpha = wg.widget_opacity.clamp(0.2, 1.0);
     let pad = (h * 0.048).clamp(32.0, 72.0);
-    let ac = wg.audio_bar_color;
+    let pal = theme_palette(wg.widget_theme);
+    let ac = if wg.widget_theme == crate::config::WidgetTheme::Frost {
+        wg.audio_bar_color
+    } else {
+        [pal.accent.0, pal.accent.1, pal.accent.2]
+    };
     let st = GetLocalTime();
 
     let col_rgba = |r: f32, g: f32, b: f32, a: f32| D2D1_COLOR_F { r, g, b, a };
@@ -694,17 +901,77 @@ pub unsafe fn draw_widgets(
         }
     };
 
-    let white = rt.CreateSolidColorBrush(&col_rgba(0.98, 0.98, 1.0, alpha), None);
-    let dim = rt.CreateSolidColorBrush(&col_rgba(0.84, 0.87, 0.94, alpha * 0.72), None);
-    let glass = rt.CreateSolidColorBrush(&col_rgba(0.05, 0.06, 0.09, alpha * 0.54), None);
-    let border = rt.CreateSolidColorBrush(&col_rgba(1.0, 1.0, 1.0, alpha * 0.16), None);
-    let track = rt.CreateSolidColorBrush(&col_rgba(1.0, 1.0, 1.0, alpha * 0.12), None);
-    let accent = rt.CreateSolidColorBrush(&col_rgba(ac[0], ac[1], ac[2], alpha * 0.95), None);
+    let white = rt.CreateSolidColorBrush(&col_rgba(pal.fg.0, pal.fg.1, pal.fg.2, alpha), None);
+    let dim = rt.CreateSolidColorBrush(&col_rgba(pal.dim.0, pal.dim.1, pal.dim.2, alpha * 0.86), None);
+    let glass = rt.CreateSolidColorBrush(&col_rgba(pal.bg.0, pal.bg.1, pal.bg.2, (pal.bg.3 * alpha).clamp(0.15, 0.98)), None);
+    let border = rt.CreateSolidColorBrush(&col_rgba(pal.border.0, pal.border.1, pal.border.2, (pal.border.3 * alpha).clamp(0.08, 1.0)), None);
+    let track = rt.CreateSolidColorBrush(&col_rgba(pal.fg.0, pal.fg.1, pal.fg.2, alpha * 0.14), None);
+    let accent = rt.CreateSolidColorBrush(&col_rgba(ac[0], ac[1], ac[2], alpha * 0.96), None);
     let accent_soft = rt.CreateSolidColorBrush(&col_rgba(ac[0], ac[1], ac[2], alpha * 0.28), None);
     let shadow = rt.CreateSolidColorBrush(&col_rgba(0.0, 0.0, 0.0, alpha * 0.52), None);
+    let decor_br = rt.CreateSolidColorBrush(&col_rgba(pal.border.0, pal.border.1, pal.border.2, alpha * 0.18), None);
     let green = rt.CreateSolidColorBrush(&col_rgba(0.20, 0.84, 0.29, alpha * 0.95), None);
     let amber = rt.CreateSolidColorBrush(&col_rgba(1.0, 0.68, 0.16, alpha * 0.95), None);
     let red = rt.CreateSolidColorBrush(&col_rgba(1.0, 0.27, 0.23, alpha * 0.95), None);
+
+    // Theme-aware card helper (draws background, radius, Blueprint grid / Terminal scanlines / Halo / CornerTicks!)
+    let draw_card = |left: f32, top: f32, right: f32, bottom: f32, base_r: f32| {
+        let r = (base_r * pal.radius_mul).min((bottom - top) * 0.48).min((right - left) * 0.48);
+        let rr = D2D1_ROUNDED_RECT {
+            rect: D2D_RECT_F { left, top, right, bottom },
+            radiusX: r,
+            radiusY: r,
+        };
+        if let (Ok(ref gb), Ok(ref br)) = (&glass, &border) {
+            rt.FillRoundedRectangle(&rr, gb);
+            if let Ok(ref db) = &decor_br {
+                match pal.decor {
+                    ThemeDecor::Grid => {
+                        let step = (16.0 * scale).max(10.0);
+                        let mut gx = left + step;
+                        while gx < right - 4.0 {
+                            rt.DrawLine(D2D_POINT_2F { x: gx, y: top + 2.0 }, D2D_POINT_2F { x: gx, y: bottom - 2.0 }, db, 0.7, None);
+                            gx += step;
+                        }
+                        let mut gy = top + step;
+                        while gy < bottom - 4.0 {
+                            rt.DrawLine(D2D_POINT_2F { x: left + 2.0, y: gy }, D2D_POINT_2F { x: right - 2.0, y: gy }, db, 0.7, None);
+                            gy += step;
+                        }
+                    }
+                    ThemeDecor::Scanlines => {
+                        let step = (6.0 * scale).max(4.0);
+                        let mut gy = top + step;
+                        while gy < bottom - 2.0 {
+                            rt.DrawLine(D2D_POINT_2F { x: left + 2.0, y: gy }, D2D_POINT_2F { x: right - 2.0, y: gy }, db, 0.6, None);
+                            gy += step;
+                        }
+                    }
+                    ThemeDecor::Halo => {
+                        if let Ok(ref asb) = &accent_soft {
+                            let hcx = left + (right - left) * 0.25;
+                            let hcy = top + (bottom - top) * 0.28;
+                            let hr = ((right - left).min(bottom - top) * 0.36).max(16.0);
+                            rt.FillEllipse(&D2D1_ELLIPSE { point: D2D_POINT_2F { x: hcx, y: hcy }, radiusX: hr, radiusY: hr }, asb);
+                        }
+                    }
+                    ThemeDecor::CornerTicks => {
+                        if let Ok(ref ab) = &accent {
+                            let tk = (10.0 * scale).max(6.0);
+                            let tw = 2.0 * scale;
+                            rt.DrawLine(D2D_POINT_2F { x: left, y: top }, D2D_POINT_2F { x: left + tk, y: top }, ab, tw, None);
+                            rt.DrawLine(D2D_POINT_2F { x: left, y: top }, D2D_POINT_2F { x: left, y: top + tk }, ab, tw, None);
+                            rt.DrawLine(D2D_POINT_2F { x: right, y: bottom }, D2D_POINT_2F { x: right - tk, y: bottom }, ab, tw, None);
+                            rt.DrawLine(D2D_POINT_2F { x: right, y: bottom }, D2D_POINT_2F { x: right, y: bottom - tk }, ab, tw, None);
+                        }
+                    }
+                    ThemeDecor::None => {}
+                }
+            }
+            let bw_px = if wg.widget_theme == crate::config::WidgetTheme::Brutalist { 2.0 * scale } else { 1.15 };
+            rt.DrawRoundedRectangle(&rr, br, bw_px, None);
+        }
+    };
 
     let bottom_reserve = if wg.show_audio_bars { 68.0 * scale } else { 0.0 };
 
@@ -768,21 +1035,18 @@ pub unsafe fn draw_widgets(
             let _ = fc.SetTextAlignment(align);
             let _ = fd.SetTextAlignment(align);
 
-            let pad_in = if wg.clock_style == ClockStyle::GlassCard || wg.clock_style == ClockStyle::NixieTube { 18.0 * scale } else { 0.0 };
-            if wg.clock_style == ClockStyle::GlassCard || wg.clock_style == ClockStyle::NixieTube {
-                let rr = D2D1_ROUNDED_RECT {
-                    rect: D2D_RECT_F {
-                        left: x - pad_in,
-                        top: y - 10.0 * scale,
-                        right: x + box_w + pad_in,
-                        bottom: y + box_h + 6.0 * scale,
-                    },
-                    radiusX: 18.0 * scale,
-                    radiusY: 18.0 * scale,
-                };
-                rt.FillRoundedRectangle(&rr, gb);
-                rt.DrawRoundedRectangle(&rr, if wg.clock_style == ClockStyle::NixieTube { ab } else { br }, 1.2, None);
+            let pad_in = if wg.clock_style == ClockStyle::GlassCard || wg.clock_style == ClockStyle::NixieTube || wg.widget_theme != crate::config::WidgetTheme::Frost { 18.0 * scale } else { 0.0 };
+            if wg.clock_style == ClockStyle::GlassCard || wg.clock_style == ClockStyle::NixieTube || wg.widget_theme != crate::config::WidgetTheme::Frost {
+                draw_card(x - pad_in, y - 10.0 * scale, x + box_w + pad_in, y + box_h + 6.0 * scale, 18.0 * scale);
             }
+            hit_boxes.push(WidgetHitBox {
+                key: "clock",
+                label: "Clock",
+                x: x - pad_in,
+                y: y - 10.0 * scale,
+                w: box_w + pad_in * 2.0,
+                h: box_h + 16.0 * scale,
+            });
 
             if wg.show_clock {
                 let trect = D2D_RECT_F {
@@ -890,6 +1154,7 @@ pub unsafe fn draw_widgets(
         {
             let d = 166.0 * scale;
             let (x, y) = resolve_pos("analog", wg.analog_position, d, d, bottom_reserve);
+            hit_boxes.push(WidgetHitBox { key: "analog", label: "Analog Dial", x, y, w: d, h: d });
             let cx = x + d * 0.5;
             let cy = y + d * 0.5;
             let r = d * 0.48;
@@ -981,13 +1246,8 @@ pub unsafe fn draw_widgets(
             let cw = 264.0 * scale;
             let ch = 84.0 * scale;
             let (x, y) = resolve_pos("stats", wg.stats_position, cw, ch, bottom_reserve);
-            let rr = D2D1_ROUNDED_RECT {
-                rect: D2D_RECT_F { left: x, top: y, right: x + cw, bottom: y + ch },
-                radiusX: 14.0 * scale,
-                radiusY: 14.0 * scale,
-            };
-            rt.FillRoundedRectangle(&rr, gb);
-            rt.DrawRoundedRectangle(&rr, br, 1.0, None);
+            hit_boxes.push(WidgetHitBox { key: "stats", label: "System Stats", x, y, w: cw, h: ch });
+            draw_card(x, y, x + cw, y + ch, 14.0 * scale);
 
             let _ = fs.SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
             let pad_x = 14.0 * scale;
@@ -1047,12 +1307,8 @@ pub unsafe fn draw_widgets(
             let pw = 210.0 * scale;
             let ph = 42.0 * scale;
             let (x, y) = resolve_pos("battery", wg.battery_position, pw, ph, bottom_reserve);
-            let rr = D2D1_ROUNDED_RECT {
-                rect: D2D_RECT_F { left: x, top: y, right: x + pw, bottom: y + ph },
-                radiusX: 12.0 * scale, radiusY: 12.0 * scale,
-            };
-            rt.FillRoundedRectangle(&rr, gb);
-            rt.DrawRoundedRectangle(&rr, br, 1.0, None);
+            hit_boxes.push(WidgetHitBox { key: "battery", label: "Battery", x, y, w: pw, h: ph });
+            draw_card(x, y, x + pw, y + ph, 12.0 * scale);
 
             let bx = x + 14.0 * scale;
             let by = y + 13.0 * scale;
@@ -1106,12 +1362,8 @@ pub unsafe fn draw_widgets(
             let cw = 250.0 * scale;
             let ch = 196.0 * scale;
             let (x, y) = resolve_pos("calendar", wg.calendar_position, cw, ch, bottom_reserve);
-            let rr = D2D1_ROUNDED_RECT {
-                rect: D2D_RECT_F { left: x, top: y, right: x + cw, bottom: y + ch },
-                radiusX: 16.0 * scale, radiusY: 16.0 * scale,
-            };
-            rt.FillRoundedRectangle(&rr, gb);
-            rt.DrawRoundedRectangle(&rr, br, 1.0, None);
+            hit_boxes.push(WidgetHitBox { key: "calendar", label: "Calendar", x, y, w: cw, h: ch });
+            draw_card(x, y, x + cw, y + ch, 16.0 * scale);
 
             let months = [
                 "JANUARY", "FEBRUARY", "MARCH", "APRIL", "MAY", "JUNE",
@@ -1187,12 +1439,8 @@ pub unsafe fn draw_widgets(
             let nw = 320.0 * scale;
             let nh = 68.0 * scale;
             let (x, y) = resolve_pos("now_playing", wg.now_playing_position, nw, nh, bottom_reserve);
-            let rr = D2D1_ROUNDED_RECT {
-                rect: D2D_RECT_F { left: x, top: y, right: x + nw, bottom: y + nh },
-                radiusX: 15.0 * scale, radiusY: 15.0 * scale,
-            };
-            rt.FillRoundedRectangle(&rr, gb);
-            rt.DrawRoundedRectangle(&rr, br, 1.0, None);
+            hit_boxes.push(WidgetHitBox { key: "now_playing", label: "Now Playing", x, y, w: nw, h: nh });
+            draw_card(x, y, x + nw, y + nh, 15.0 * scale);
 
             let dot = D2D1_ELLIPSE {
                 point: D2D_POINT_2F { x: x + 22.0 * scale, y: y + nh * 0.5 },
@@ -1236,12 +1484,8 @@ pub unsafe fn draw_widgets(
             let ww = 228.0 * scale;
             let wh = 76.0 * scale;
             let (x, y) = resolve_pos("weather", wg.weather_position, ww, wh, bottom_reserve);
-            let rr = D2D1_ROUNDED_RECT {
-                rect: D2D_RECT_F { left: x, top: y, right: x + ww, bottom: y + wh },
-                radiusX: 15.0 * scale, radiusY: 15.0 * scale,
-            };
-            rt.FillRoundedRectangle(&rr, gb);
-            rt.DrawRoundedRectangle(&rr, br, 1.0, None);
+            hit_boxes.push(WidgetHitBox { key: "weather", label: "Weather", x, y, w: ww, h: wh });
+            draw_card(x, y, x + ww, y + wh, 15.0 * scale);
             let _ = fd.SetTextAlignment(DWRITE_TEXT_ALIGNMENT_LEADING);
             let _ = fs.SetTextAlignment(DWRITE_TEXT_ALIGNMENT_LEADING);
             let _ = fd.SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
@@ -1387,4 +1631,74 @@ pub unsafe fn draw_widgets(
             }
         }
     }
+
+    // ── 10. Desktop Arrange Mode overlay (live drag handles + instruction pill) ──
+    if edit_mode {
+        if let (Ok(ref ab), Ok(ref wb), Ok(ref asb)) = (&accent, &white, &accent_soft) {
+            let dim_bg = rt.CreateSolidColorBrush(&col_rgba(0.03, 0.04, 0.06, 0.22), None);
+            if let Ok(ref dbg) = dim_bg {
+                rt.FillRectangle(&D2D_RECT_F { left: 0.0, top: 0.0, right: w, bottom: h }, dbg);
+            }
+            for hb in &hit_boxes {
+                let rr = D2D1_ROUNDED_RECT {
+                    rect: D2D_RECT_F { left: hb.x - 4.0, top: hb.y - 4.0, right: hb.x + hb.w + 4.0, bottom: hb.y + hb.h + 4.0 },
+                    radiusX: 12.0,
+                    radiusY: 12.0,
+                };
+                rt.FillRoundedRectangle(&rr, asb);
+                rt.DrawRoundedRectangle(&rr, ab, 2.2, None);
+                if let Some(ref fs) = fonts.stats {
+                    let pill_w = (hb.label.len() as f32 * 8.2 + 20.0).max(76.0);
+                    let px = hb.x;
+                    let py = (hb.y - 26.0).max(4.0);
+                    rt.FillRoundedRectangle(
+                        &D2D1_ROUNDED_RECT {
+                            rect: D2D_RECT_F { left: px, top: py, right: px + pill_w, bottom: py + 22.0 },
+                            radiusX: 6.0, radiusY: 6.0,
+                        },
+                        ab,
+                    );
+                    let _ = fs.SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER);
+                    let _ = fs.SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
+                    draw_txt(hb.label, fs, D2D_RECT_F { left: px, top: py, right: px + pill_w, bottom: py + 22.0 }, wb);
+                }
+            }
+            // Floating top instruction banner
+            let bw = 620.0_f32.min(w - 40.0);
+            let bh = 44.0_f32;
+            let bx = (w - bw) * 0.5;
+            let by = 22.0_f32;
+            let pill_bg = rt.CreateSolidColorBrush(&col_rgba(0.06, 0.07, 0.11, 0.92), None);
+            if let Ok(ref pbg) = pill_bg {
+                rt.FillRoundedRectangle(
+                    &D2D1_ROUNDED_RECT {
+                        rect: D2D_RECT_F { left: bx, top: by, right: bx + bw, bottom: by + bh },
+                        radiusX: 22.0, radiusY: 22.0,
+                    },
+                    pbg,
+                );
+                rt.DrawRoundedRectangle(
+                    &D2D1_ROUNDED_RECT {
+                        rect: D2D_RECT_F { left: bx, top: by, right: bx + bw, bottom: by + bh },
+                        radiusX: 22.0, radiusY: 22.0,
+                    },
+                    ab,
+                    1.6,
+                    None,
+                );
+            }
+            if let Some(ref fs) = fonts.stats {
+                let _ = fs.SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER);
+                let _ = fs.SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
+                draw_txt(
+                    "DESKTOP ARRANGE MODE   ·   Drag any widget   ·   Scroll wheel to scale   ·   Right-click or ESC to Save & Lock",
+                    fs,
+                    D2D_RECT_F { left: bx + 10.0, top: by, right: bx + bw - 10.0, bottom: by + bh },
+                    wb,
+                );
+            }
+        }
+    }
+
+    hit_boxes
 }

@@ -15,6 +15,7 @@ pub enum IpcCommand {
     SetPaused(bool),
     NextWallpaper,
     ToggleMute,
+    SetWidgetEditMode(bool),
     OpenUi,
     Exit,
 }
