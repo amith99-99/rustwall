@@ -418,6 +418,13 @@ impl Default for PlaylistConfig {
     }
 }
 
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ApiKeysConfig {
+    pub pexels_key: String,
+    pub unsplash_key: String,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct AppConfig {
@@ -432,6 +439,7 @@ pub struct AppConfig {
     pub playlist: PlaylistConfig,
     pub time_of_day: TimeOfDayConfig,
     pub updates: UpdateConfig,
+    pub api_keys: ApiKeysConfig,
     pub language: String,
     pub paused: bool,
     pub start_with_windows: bool,
@@ -455,6 +463,7 @@ impl Default for AppConfig {
             playlist: PlaylistConfig::default(),
             time_of_day: TimeOfDayConfig::default(),
             updates: UpdateConfig::default(),
+            api_keys: ApiKeysConfig::default(),
             language: "en".to_string(),
             paused: false,
             start_with_windows: false,

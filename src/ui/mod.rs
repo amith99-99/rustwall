@@ -398,17 +398,31 @@ pub fn run_ui() {
                             }
                         }
                     }
+                    "open_url" => {
+                        if let Some(url) = msg.url {
+                            if url.starts_with("https://") || url.starts_with("http://") {
+                                let _ = std::process::Command::new("cmd")
+                                    .args(["/C", "start", "", &url])
+                                    .spawn();
+                            }
+                        }
+                    }
                     "discover_search" => {
                         let source = msg.source.unwrap_or_else(|| "wallhaven".to_string());
                         let query = msg.query.unwrap_or_default();
                         let sort = msg.sort.unwrap_or_else(|| "top".to_string());
                         let cat = msg.category.unwrap_or_else(|| "all".to_string());
+                        let pexels_key = cfg.api_keys.pexels_key.clone();
+                        let unsplash_key = cfg.api_keys.unsplash_key.clone();
                         let p = proxy_disc.clone();
                         std::thread::spawn(move || {
-                            let res = if source == "nasa" {
-                                discover::fetch_nasa_apod()
-                            } else {
-                                discover::search_wallhaven(&query, &sort, &cat)
+                            let res = match source.as_str() {
+                                "nasa" => discover::search_nasa_images(&query),
+                                "bing" => discover::fetch_bing_uhd(),
+                                "picsum" => discover::fetch_picsum(),
+                                "pexels" => discover::search_pexels(&query, &pexels_key),
+                                "unsplash" => discover::search_unsplash(&query, &unsplash_key),
+                                _ => discover::search_wallhaven(&query, &sort, &cat),
                             };
                             let _ = p.send_event(UserEvent::DiscoverResult(res));
                         });

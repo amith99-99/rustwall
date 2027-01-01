@@ -1,8 +1,14 @@
-//! Online Wallpaper Discovery & Weather module using built-in Windows WinHTTP.
-//! Supports:
-//! - Wallhaven public catalog (search, categories, sorting, 1-click download)
-//! - NASA APOD (Astronomy Picture of the Day)
-//! - Open-Meteo free weather API (no API key required!)
+//! Online Wallpaper Discovery & Weather module powered by built-in Windows WinHTTP.
+//! Live zero-key catalogs:
+//! - Wallhaven HD/4K/8K public API
+//! - NASA Image Library (unlimited, no API key!)
+//! - Bing Daily 4K UHD Archive (16 curated high-res photos!)
+//! - Picsum Photography Archive (high-res curated photos)
+//! Optional official API-key catalogs:
+//! - Pexels API (https://www.pexels.com/api/)
+//! - Unsplash API (https://unsplash.com/developers)
+//! Free Weather widget:
+//! - Open-Meteo (no API key!)
 
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
@@ -41,6 +47,15 @@ fn to_wide_null(s: &str) -> Vec<u16> {
 }
 
 pub fn http_get(url: &str, accept: &str, max_bytes: usize) -> Result<Vec<u8>, String> {
+    http_get_with_auth(url, accept, None, max_bytes)
+}
+
+pub fn http_get_with_auth(
+    url: &str,
+    accept: &str,
+    auth_header: Option<&str>,
+    max_bytes: usize,
+) -> Result<Vec<u8>, String> {
     unsafe {
         let wide_url = to_wide_null(url);
         let mut host_buf = vec![0u16; 256];
@@ -63,7 +78,7 @@ pub fn http_get(url: &str, accept: &str, max_bytes: usize) -> Result<Vec<u8>, St
         let port = if comp.nPort == 0 { 443 } else { comp.nPort };
         let secure = comp.nScheme.0 == 2;
 
-        let ua = to_wide_null("RustWall/2.0.0 (Windows)");
+        let ua = to_wide_null("RustWall/2.1.0 (Windows)");
         let session = WinHttpOpen(
             PCWSTR(ua.as_ptr()),
             WINHTTP_ACCESS_TYPE_DEFAULT_PROXY,
@@ -100,7 +115,11 @@ pub fn http_get(url: &str, accept: &str, max_bytes: usize) -> Result<Vec<u8>, St
             let _ = WinHttpCloseHandle(session);
             return Err("WinHttpOpenRequest failed".to_string());
         }
-        let hdr_w = to_wide_null(&format!("Accept: {accept}\r\n"));
+        let mut hdr = format!("Accept: {accept}\r\n");
+        if let Some(auth) = auth_header {
+            hdr.push_str(&format!("Authorization: {auth}\r\n"));
+        }
+        let hdr_w = to_wide_null(&hdr);
         let ok = WinHttpSendRequest(req, Some(&hdr_w[..hdr_w.len() - 1]), None, 0, 0, 0);
         if ok.is_err() || WinHttpReceiveResponse(req, std::ptr::null_mut()).is_err() {
             let _ = WinHttpCloseHandle(req);
@@ -158,7 +177,6 @@ pub fn search_wallhaven(query: &str, sort: &str, category: &str) -> Result<Vec<D
     let cats = match category {
         "anime" => "010",
         "general" => "100",
-        "people" => "001",
         _ => "110",
     };
     let url = if query.trim().is_empty() {
@@ -170,7 +188,8 @@ pub fn search_wallhaven(query: &str, sort: &str, category: &str) -> Result<Vec<D
         )
     };
     let bytes = http_get(&url, "application/json", 4 * 1024 * 1024)?;
-    let val: serde_json::Value = serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
+    let val: serde_json::Value = serde_json::from_slice(&bytes)
+        .map_err(|_| "Wallhaven returned unexpected response (rate-limited)".to_string())?;
     let mut items = Vec::new();
     if let Some(arr) = val.get("data").and_then(|v| v.as_array()) {
         for e in arr.iter().take(24) {
@@ -182,16 +201,8 @@ pub fn search_wallhaven(query: &str, sort: &str, category: &str) -> Result<Vec<D
                 .and_then(|v| v.as_str())
                 .unwrap_or("")
                 .to_string();
-            let res = e
-                .get("resolution")
-                .and_then(|v| v.as_str())
-                .unwrap_or("HD")
-                .to_string();
-            let ext = full
-                .rsplit('.')
-                .next()
-                .unwrap_or("jpg")
-                .to_lowercase();
+            let res = e.get("resolution").and_then(|v| v.as_str()).unwrap_or("HD").to_string();
+            let ext = full.rsplit('.').next().unwrap_or("jpg").to_lowercase();
             if !full.is_empty() && !thumb.is_empty() {
                 items.push(DiscoverItem {
                     id: format!("wh_{id}"),
@@ -208,39 +219,208 @@ pub fn search_wallhaven(query: &str, sort: &str, category: &str) -> Result<Vec<D
     Ok(items)
 }
 
-pub fn fetch_nasa_apod() -> Result<Vec<DiscoverItem>, String> {
-    let url = "https://api.nasa.gov/planetary/apod?api_key=DEMO_KEY&count=12";
-    let bytes = http_get(url, "application/json", 4 * 1024 * 1024)?;
-    let arr: Vec<serde_json::Value> = serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
+/// Unlimited NASA Image & Video Library (no API key, never rate-limits like DEMO_KEY APOD!)
+pub fn search_nasa_images(query: &str) -> Result<Vec<DiscoverItem>, String> {
+    let q = if query.trim().is_empty() { "nebula galaxy" } else { query.trim() };
+    let url = format!(
+        "https://images-api.nasa.gov/search?q={}&media_type=image&page_size=24",
+        url_encode(q)
+    );
+    let bytes = http_get(&url, "application/json", 6 * 1024 * 1024)?;
+    let val: serde_json::Value = serde_json::from_slice(&bytes)
+        .map_err(|_| "NASA Library returned invalid JSON".to_string())?;
     let mut items = Vec::new();
-    for (idx, e) in arr.into_iter().enumerate() {
-        let mtype = e.get("media_type").and_then(|v| v.as_str()).unwrap_or("");
-        if mtype != "image" {
-            continue;
-        }
-        let full = e
-            .get("hdurl")
-            .or_else(|| e.get("url"))
-            .and_then(|v| v.as_str())
-            .unwrap_or("")
-            .to_string();
-        let thumb = e.get("url").and_then(|v| v.as_str()).unwrap_or(&full).to_string();
-        let title = e
-            .get("title")
-            .and_then(|v| v.as_str())
-            .unwrap_or("NASA Space")
-            .to_string();
-        let date = e.get("date").and_then(|v| v.as_str()).unwrap_or("");
-        if !full.is_empty() {
+    if let Some(arr) = val.pointer("/collection/items").and_then(|v| v.as_array()) {
+        for entry in arr {
+            let Some(data) = entry.get("data").and_then(|v| v.as_array()).and_then(|a| a.first()) else {
+                continue;
+            };
+            let nasa_id = data.get("nasa_id").and_then(|v| v.as_str()).unwrap_or("").to_string();
+            let title = data.get("title").and_then(|v| v.as_str()).unwrap_or("NASA Space").to_string();
+            let thumb = entry
+                .get("links")
+                .and_then(|v| v.as_array())
+                .and_then(|a| a.iter().find_map(|l| l.get("href").and_then(|h| h.as_str())))
+                .unwrap_or("")
+                .to_string();
+            if thumb.is_empty() || nasa_id.is_empty() {
+                continue;
+            }
+            // Prefer high-res ~large or ~orig when available via NASA URL convention
+            let full = thumb.replace("~thumb.jpg", "~large.jpg");
             items.push(DiscoverItem {
-                id: format!("nasa_{date}_{idx}"),
-                source: "NASA APOD".to_string(),
+                id: format!("nasa_{nasa_id}"),
+                source: "NASA Library".to_string(),
                 title,
                 resolution: "HD Space".to_string(),
                 thumb_url: thumb,
                 full_url: full,
                 ext: "jpg".to_string(),
             });
+        }
+    }
+    Ok(items)
+}
+
+/// Bing Daily 4K UHD Wallpapers (16 curated high-res world photos, zero API key!)
+pub fn fetch_bing_uhd() -> Result<Vec<DiscoverItem>, String> {
+    let mut items = Vec::new();
+    for idx in [0, 8] {
+        let url = format!("https://www.bing.com/HPImageArchive.aspx?format=js&idx={idx}&n=8&mkt=en-US");
+        let Ok(bytes) = http_get(&url, "application/json", 2 * 1024 * 1024) else {
+            continue;
+        };
+        let Ok(val) = serde_json::from_slice::<serde_json::Value>(&bytes) else {
+            continue;
+        };
+        if let Some(arr) = val.get("images").and_then(|v| v.as_array()) {
+            for e in arr {
+                let Some(urlbase) = e.get("urlbase").and_then(|v| v.as_str()) else {
+                    continue;
+                };
+                let date = e.get("startdate").and_then(|v| v.as_str()).unwrap_or("");
+                let title = e
+                    .get("title")
+                    .or_else(|| e.get("copyright"))
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("Bing Daily UHD")
+                    .to_string();
+                let id = format!("bing_{date}");
+                if items.iter().any(|x: &DiscoverItem| x.id == id) {
+                    continue;
+                }
+                items.push(DiscoverItem {
+                    id,
+                    source: "Bing UHD".to_string(),
+                    title,
+                    resolution: "4K UHD".to_string(),
+                    thumb_url: format!("https://www.bing.com{urlbase}_640x360.jpg"),
+                    full_url: format!("https://www.bing.com{urlbase}_UHD.jpg"),
+                    ext: "jpg".to_string(),
+                });
+            }
+        }
+    }
+    if items.is_empty() {
+        return Err("Could not reach Bing UHD feed".to_string());
+    }
+    Ok(items)
+}
+
+/// Curated 4K photography via Picsum (zero API key!)
+pub fn fetch_picsum() -> Result<Vec<DiscoverItem>, String> {
+    let url = "https://picsum.photos/v2/list?page=2&limit=24";
+    let bytes = http_get(url, "application/json", 2 * 1024 * 1024)?;
+    let arr: Vec<serde_json::Value> = serde_json::from_slice(&bytes)
+        .map_err(|_| "Picsum returned invalid JSON".to_string())?;
+    let mut items = Vec::new();
+    for e in arr {
+        let id = e.get("id").and_then(|v| v.as_str()).unwrap_or("");
+        let author = e.get("author").and_then(|v| v.as_str()).unwrap_or("Photo");
+        let w = e.get("width").and_then(|v| v.as_u64()).unwrap_or(0);
+        let h = e.get("height").and_then(|v| v.as_u64()).unwrap_or(0);
+        if id.is_empty() || w < h {
+            continue; // keep landscape desktop photos!
+        }
+        items.push(DiscoverItem {
+            id: format!("picsum_{id}"),
+            source: "Picsum".to_string(),
+            title: format!("Photo by {author}"),
+            resolution: format!("{w}×{h}"),
+            thumb_url: format!("https://picsum.photos/id/{id}/480/270"),
+            full_url: format!("https://picsum.photos/id/{id}/2560/1440"),
+            ext: "jpg".to_string(),
+        });
+    }
+    Ok(items)
+}
+
+/// Official Pexels API (requires user's free API key from pexels.com/api)
+pub fn search_pexels(query: &str, api_key: &str) -> Result<Vec<DiscoverItem>, String> {
+    let key = api_key.trim();
+    if key.is_empty() {
+        return Err("Add your free Pexels API key below (pexels.com/api) to unlock millions of 4K/8K photos!".to_string());
+    }
+    let q = if query.trim().is_empty() { "8k wallpaper landscape" } else { query.trim() };
+    let url = format!(
+        "https://api.pexels.com/v1/search?query={}&orientation=landscape&per_page=24",
+        url_encode(q)
+    );
+    let bytes = http_get_with_auth(&url, "application/json", Some(key), 4 * 1024 * 1024)?;
+    let val: serde_json::Value = serde_json::from_slice(&bytes)
+        .map_err(|_| "Pexels API returned invalid JSON (check your API key)".to_string())?;
+    let mut items = Vec::new();
+    if let Some(arr) = val.get("photos").and_then(|v| v.as_array()) {
+        for e in arr {
+            let id = e.get("id").and_then(|v| v.as_u64()).unwrap_or(0);
+            let w = e.get("width").and_then(|v| v.as_u64()).unwrap_or(0);
+            let h = e.get("height").and_then(|v| v.as_u64()).unwrap_or(0);
+            let alt = e.get("alt").and_then(|v| v.as_str()).unwrap_or("Pexels Wallpaper");
+            let thumb = e.pointer("/src/medium").and_then(|v| v.as_str()).unwrap_or("");
+            let full = e
+                .pointer("/src/original")
+                .or_else(|| e.pointer("/src/large2x"))
+                .and_then(|v| v.as_str())
+                .unwrap_or("");
+            if !full.is_empty() && !thumb.is_empty() {
+                items.push(DiscoverItem {
+                    id: format!("px_{id}"),
+                    source: "Pexels".to_string(),
+                    title: if alt.is_empty() { format!("Pexels #{id}") } else { alt.to_string() },
+                    resolution: format!("{w}×{h}"),
+                    thumb_url: thumb.to_string(),
+                    full_url: full.to_string(),
+                    ext: "jpg".to_string(),
+                });
+            }
+        }
+    }
+    Ok(items)
+}
+
+/// Official Unsplash API (requires user's free Access Key from unsplash.com/developers)
+pub fn search_unsplash(query: &str, api_key: &str) -> Result<Vec<DiscoverItem>, String> {
+    let key = api_key.trim();
+    if key.is_empty() {
+        return Err("Add your free Unsplash Access Key below (unsplash.com/developers) to browse 4K/8K photos!".to_string());
+    }
+    let q = if query.trim().is_empty() { "8k wallpaper" } else { query.trim() };
+    let url = format!(
+        "https://api.unsplash.com/search/photos?query={}&orientation=landscape&per_page=24",
+        url_encode(q)
+    );
+    let auth = format!("Client-ID {key}");
+    let bytes = http_get_with_auth(&url, "application/json", Some(&auth), 4 * 1024 * 1024)?;
+    let val: serde_json::Value = serde_json::from_slice(&bytes)
+        .map_err(|_| "Unsplash API returned invalid JSON (check your Access Key)".to_string())?;
+    let mut items = Vec::new();
+    if let Some(arr) = val.get("results").and_then(|v| v.as_array()) {
+        for e in arr {
+            let id = e.get("id").and_then(|v| v.as_str()).unwrap_or("");
+            let w = e.get("width").and_then(|v| v.as_u64()).unwrap_or(0);
+            let h = e.get("height").and_then(|v| v.as_u64()).unwrap_or(0);
+            let desc = e
+                .get("alt_description")
+                .or_else(|| e.get("description"))
+                .and_then(|v| v.as_str())
+                .unwrap_or("Unsplash Photo");
+            let thumb = e.pointer("/urls/small").and_then(|v| v.as_str()).unwrap_or("");
+            let full = e
+                .pointer("/urls/raw")
+                .or_else(|| e.pointer("/urls/full"))
+                .and_then(|v| v.as_str())
+                .unwrap_or("");
+            if !full.is_empty() && !thumb.is_empty() {
+                items.push(DiscoverItem {
+                    id: format!("us_{id}"),
+                    source: "Unsplash".to_string(),
+                    title: desc.to_string(),
+                    resolution: format!("{w}×{h}"),
+                    thumb_url: thumb.to_string(),
+                    full_url: full.to_string(),
+                    ext: "jpg".to_string(),
+                });
+            }
         }
     }
     Ok(items)
@@ -256,7 +436,7 @@ pub fn download_dir() -> PathBuf {
 }
 
 pub fn download_wallpaper(item: &DiscoverItem) -> Result<PathBuf, String> {
-    let bytes = http_get(&item.full_url, "image/*,*/*", 40 * 1024 * 1024)?;
+    let bytes = http_get(&item.full_url, "image/*,*/*", 50 * 1024 * 1024)?;
     if bytes.len() < 4096 {
         return Err("Downloaded image was too small".to_string());
     }

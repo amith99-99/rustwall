@@ -9,12 +9,18 @@ Built for **near-zero RAM overhead**, **smooth 60 FPS GPU rendering**, and **uni
 ## Download & Install (Windows 10/11)
 
 Grab the latest release from [GitHub Releases](https://github.com/amith99-99/rustwall/releases/latest):
-- **`RustWall-Setup-v2.0.0.exe`** — Recommended installer (Start Menu, Desktop shortcut, optional Start with Windows, clean uninstaller)
+- **`RustWall-Setup-v2.1.0.exe`** — Recommended installer (Start Menu, Desktop shortcut, optional Start with Windows, clean uninstaller)
 - **`RustWall.exe`** — Standalone portable executable
 
 ---
 
-## What's New in v2.0.0
+## What's New in v2.1.0
+- **Fixed NASA Catalog** — Switched from rate-limited `DEMO_KEY` APOD to unlimited **NASA Image Library** (`images-api.nasa.gov`).
+- **4 Live Zero-Key Catalogs**: **Wallhaven**, **Bing 4K UHD Daily** (16 world photos), **NASA Space Library**, and **Picsum** curated HD photography!
+- **Official Pexels & Unsplash API Support** — Paste a free API key in Discover to browse millions of 4K/8K photos inside Studio.
+- **1-Click 8K Site Links** — Quick open buttons for **Pexels 8K**, **Unsplash 8K**, **4KWallpapers 8K**, **HDQwalls**, **Pinterest 8K**, and **Magnific 8K** (download & drag-drop straight into Studio!).
+
+## Previously in v2.0.0
 - **Discover Online Catalog** *(Wallhaven HD/4K + NASA APOD, zero API key!)* — Search, filter, and 1-click download & apply free wallpapers right inside Studio.
 - **Visual Drag-and-Drop Widget Layout Studio** — Drag Clock, Analog Dial, System Stats, Battery, Calendar, Now Playing, and Weather freely anywhere on a live 16:9 desktop canvas with custom **Widget Scale (`0.6×–1.6×`)**!
 - **New Widgets & Styles**:

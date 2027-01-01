@@ -1080,7 +1080,7 @@
       <img id="brandLogo" alt="RustWall" />
       <div>
         <div class="brand-title">RustWall</div>
-        <div class="brand-sub" id="brandVer">Studio v2.0</div>
+        <div class="brand-sub" id="brandVer">Studio v2.1</div>
       </div>
     </div>
 
@@ -1873,33 +1873,69 @@ function renderDiscover(root) {
     DISCOVER_LOADING = true;
     post('discover_search', { source: DISCOVER_SOURCE, query: DISCOVER_QUERY, sort: DISCOVER_SORT, category: DISCOVER_CAT });
   }
+  const keys = STATE.cfg.api_keys || { pexels_key: '', unsplash_key: '' };
+  const extSites = [
+    ['Pexels 8K', 'https://www.pexels.com/search/8k%20wallpaper/'],
+    ['Unsplash 8K', 'https://unsplash.com/s/photos/8k-wallpaper'],
+    ['4KWallpapers 8K', 'https://4kwallpapers.com/8k-wallpapers/'],
+    ['HDQwalls', 'https://hdqwalls.com/'],
+    ['Pinterest 8K', 'https://www.pinterest.com/ideas/ultra-8k-wallpaper'],
+    ['Magnific 8K', 'https://www.magnific.com/free-photos-vectors/8k-wallpaper'],
+  ];
+  const needsSearch = ['wallhaven', 'nasa', 'pexels', 'unsplash'].includes(DISCOVER_SOURCE);
+
   root.innerHTML = `
     <div class="page-header">
-      <div class="page-title">Discover Free Wallpapers</div>
-      <div class="page-sub">Browse Wallhaven HD/4K and NASA Space photography — 1-click download &amp; apply!</div>
-    </div>
-    <div class="settings-group" style="padding:14px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center">
-      <div class="seg">
-        <button class="${DISCOVER_SOURCE==='wallhaven'?'active':''}" data-dsrc="wallhaven">Wallhaven</button>
-        <button class="${DISCOVER_SOURCE==='nasa'?'active':''}" data-dsrc="nasa">NASA APOD</button>
-      </div>
-      ${DISCOVER_SOURCE==='wallhaven' ? `
-        <input class="search-input" id="discSearch" style="max-width:220px;padding:0 12px" placeholder="Search cyberpunk, nature…" value="${escapeAttr(DISCOVER_QUERY)}"/>
-        <div class="seg">
-          ${[['top','Top'],['latest','Latest'],['favorites','Fav'],['random','Random']].map(([k,l])=>
-            `<button class="${DISCOVER_SORT===k?'active':''}" data-dsort="${k}">${l}</button>`
-          ).join('')}
-        </div>
-        <div class="seg">
-          ${[['all','All'],['general','General'],['anime','Anime']].map(([k,l])=>
-            `<button class="${DISCOVER_CAT===k?'active':''}" data-dcat="${k}">${l}</button>`
-          ).join('')}
-        </div>
-      ` : ''}
-      <button class="btn-primary" id="discGoBtn" style="margin-left:auto">${DISCOVER_LOADING ? 'Loading…' : 'Refresh'}</button>
+      <div class="page-title">Discover Free 4K / 8K Wallpapers</div>
+      <div class="page-sub">Live built-in catalogs (Wallhaven, NASA Space, Bing 4K UHD, Picsum) + optional Pexels &amp; Unsplash official APIs.</div>
     </div>
 
-    ${DISCOVER_ERR ? `<div class="empty"><h3>Could not reach catalog</h3><p>${escapeHtml(DISCOVER_ERR)}</p></div>`
+    <div class="settings-group" style="padding:14px 16px;display:flex;flex-direction:column;gap:12px">
+      <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+        <div class="seg">
+          ${[['wallhaven','Wallhaven'],['bing','Bing 4K UHD'],['nasa','NASA Space'],['picsum','Picsum'],['pexels','Pexels API'],['unsplash','Unsplash API']].map(([k,l])=>
+            `<button class="${DISCOVER_SOURCE===k?'active':''}" data-dsrc="${k}">${l}</button>`
+          ).join('')}
+        </div>
+        <button class="btn-primary" id="discGoBtn" style="margin-left:auto">${DISCOVER_LOADING ? 'Loading…' : 'Refresh'}</button>
+      </div>
+
+      ${needsSearch ? `
+        <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+          <input class="search-input" id="discSearch" style="max-width:260px;padding:0 12px" placeholder="Search 8k, cyberpunk, space, nature…" value="${escapeAttr(DISCOVER_QUERY)}"/>
+          ${DISCOVER_SOURCE==='wallhaven' ? `
+            <div class="seg">
+              ${[['top','Top'],['latest','Latest'],['favorites','Fav'],['random','Random']].map(([k,l])=>
+                `<button class="${DISCOVER_SORT===k?'active':''}" data-dsort="${k}">${l}</button>`
+              ).join('')}
+            </div>
+            <div class="seg">
+              ${[['all','All'],['general','General'],['anime','Anime']].map(([k,l])=>
+                `<button class="${DISCOVER_CAT===k?'active':''}" data-dcat="${k}">${l}</button>`
+              ).join('')}
+            </div>
+          ` : ''}
+        </div>
+      ` : ''}
+
+      <div style="display:flex;flex-wrap:wrap;gap:7px;align-items:center;border-top:1px solid rgba(255,255,255,0.06);padding-top:10px">
+        <span style="font-size:11px;color:var(--text-3);font-weight:600;margin-right:4px">BROWSE 8K SITES:</span>
+        ${extSites.map(([lbl, url]) =>
+          `<button class="chip" data-exturl="${escapeAttr(url)}">${lbl} ↗</button>`
+        ).join('')}
+      </div>
+    </div>
+
+    ${(DISCOVER_SOURCE === 'pexels' || DISCOVER_SOURCE === 'unsplash') ? `
+      <div class="settings-group" style="padding:12px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+        <span style="font-size:12px;color:var(--text-2);font-weight:600">${DISCOVER_SOURCE === 'pexels' ? 'Pexels API Key:' : 'Unsplash Access Key:'}</span>
+        <input class="search-input" id="apiKeyInput" type="password" style="max-width:320px;padding:0 12px" placeholder="Paste free API key…" value="${escapeAttr(DISCOVER_SOURCE === 'pexels' ? (keys.pexels_key||'') : (keys.unsplash_key||''))}"/>
+        <button class="glass-btn" id="saveApiKeyBtn">Save &amp; Search</button>
+        <button class="link-btn" data-exturl="${DISCOVER_SOURCE === 'pexels' ? 'https://www.pexels.com/api/' : 'https://unsplash.com/developers'}">Get Free Key ↗</button>
+      </div>
+    ` : ''}
+
+    ${DISCOVER_ERR ? `<div class="empty"><h3>Notice</h3><p>${escapeHtml(DISCOVER_ERR)}</p></div>`
       : DISCOVER_LOADING && DISCOVER_ITEMS.length === 0 ? `<div class="empty"><h3>Fetching fresh wallpapers…</h3></div>`
       : `<div class="grid">
           ${DISCOVER_ITEMS.map((it, idx) => `
@@ -1920,12 +1956,24 @@ function renderDiscover(root) {
     const inp = document.getElementById('discSearch');
     if (inp) DISCOVER_QUERY = inp.value.trim();
     DISCOVER_LOADING = true;
+    DISCOVER_ERR = '';
     renderDiscover(root);
     post('discover_search', { source: DISCOVER_SOURCE, query: DISCOVER_QUERY, sort: DISCOVER_SORT, category: DISCOVER_CAT });
   };
   root.querySelectorAll('[data-dsrc]').forEach(b => b.onclick = () => { DISCOVER_SOURCE = b.dataset.dsrc; DISCOVER_ITEMS = []; DISCOVER_ERR = ''; runSearch(); });
   root.querySelectorAll('[data-dsort]').forEach(b => b.onclick = () => { DISCOVER_SORT = b.dataset.dsort; runSearch(); });
   root.querySelectorAll('[data-dcat]').forEach(b => b.onclick = () => { DISCOVER_CAT = b.dataset.dcat; runSearch(); });
+  root.querySelectorAll('[data-exturl]').forEach(b => b.onclick = () => { post('open_url', { url: b.dataset.exturl }); });
+  const sk = document.getElementById('saveApiKeyBtn');
+  if (sk) sk.onclick = () => {
+    const val = document.getElementById('apiKeyInput').value.trim();
+    STATE.cfg.api_keys = STATE.cfg.api_keys || { pexels_key: '', unsplash_key: '' };
+    if (DISCOVER_SOURCE === 'pexels') STATE.cfg.api_keys.pexels_key = val;
+    else STATE.cfg.api_keys.unsplash_key = val;
+    syncConfig(true);
+    toast('API key saved!');
+    runSearch();
+  };
   const go = document.getElementById('discGoBtn'); if (go) go.onclick = runSearch;
   const ds = document.getElementById('discSearch'); if (ds) ds.onkeydown = e => { if (e.key === 'Enter') runSearch(); };
   root.querySelectorAll('[data-didx]').forEach(c => c.onclick = () => {
