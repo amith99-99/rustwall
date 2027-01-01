@@ -167,12 +167,18 @@ fn url_encode(s: &str) -> String {
     out
 }
 
-pub fn search_wallhaven(query: &str, sort: &str, category: &str) -> Result<Vec<DiscoverItem>, String> {
+pub fn search_wallhaven(
+    query: &str,
+    sort: &str,
+    category: &str,
+    page: u32,
+) -> Result<Vec<DiscoverItem>, String> {
+    let page = page.max(1);
     let sorting = match sort {
         "latest" => "date_added",
         "random" => "random",
         "favorites" => "favorites",
-        _ => "toplist",
+        _ => if query.trim().is_empty() { "toplist" } else { "relevance" },
     };
     let cats = match category {
         "anime" => "010",
@@ -180,10 +186,14 @@ pub fn search_wallhaven(query: &str, sort: &str, category: &str) -> Result<Vec<D
         _ => "110",
     };
     let url = if query.trim().is_empty() {
-        format!("https://wallhaven.cc/api/v1/search?categories={cats}&purity=100&sorting={sorting}&atleast=1920x1080")
+        if sorting == "toplist" {
+            format!("https://wallhaven.cc/api/v1/search?categories={cats}&purity=100&sorting=toplist&topRange=1y&atleast=1920x1080&page={page}")
+        } else {
+            format!("https://wallhaven.cc/api/v1/search?categories={cats}&purity=100&sorting={sorting}&atleast=1920x1080&page={page}")
+        }
     } else {
         format!(
-            "https://wallhaven.cc/api/v1/search?q={}&categories={cats}&purity=100&sorting={sorting}",
+            "https://wallhaven.cc/api/v1/search?q={}&categories={cats}&purity=100&sorting={sorting}&page={page}",
             url_encode(query.trim())
         )
     };
@@ -220,10 +230,11 @@ pub fn search_wallhaven(query: &str, sort: &str, category: &str) -> Result<Vec<D
 }
 
 /// Unlimited NASA Image & Video Library (no API key, never rate-limits like DEMO_KEY APOD!)
-pub fn search_nasa_images(query: &str) -> Result<Vec<DiscoverItem>, String> {
+pub fn search_nasa_images(query: &str, page: u32) -> Result<Vec<DiscoverItem>, String> {
+    let page = page.max(1);
     let q = if query.trim().is_empty() { "nebula galaxy" } else { query.trim() };
     let url = format!(
-        "https://images-api.nasa.gov/search?q={}&media_type=image&page_size=24",
+        "https://images-api.nasa.gov/search?q={}&media_type=image&page_size=24&page={page}",
         url_encode(q)
     );
     let bytes = http_get(&url, "application/json", 6 * 1024 * 1024)?;
@@ -307,10 +318,11 @@ pub fn fetch_bing_uhd() -> Result<Vec<DiscoverItem>, String> {
     Ok(items)
 }
 
-/// Curated 4K photography via Picsum (zero API key!)
-pub fn fetch_picsum() -> Result<Vec<DiscoverItem>, String> {
-    let url = "https://picsum.photos/v2/list?page=2&limit=24";
-    let bytes = http_get(url, "application/json", 2 * 1024 * 1024)?;
+/// Curated 4K photography via Picsum (zero API key, paginated!)
+pub fn fetch_picsum(page: u32) -> Result<Vec<DiscoverItem>, String> {
+    let page = page.max(1);
+    let url = format!("https://picsum.photos/v2/list?page={page}&limit=28");
+    let bytes = http_get(&url, "application/json", 2 * 1024 * 1024)?;
     let arr: Vec<serde_json::Value> = serde_json::from_slice(&bytes)
         .map_err(|_| "Picsum returned invalid JSON".to_string())?;
     let mut items = Vec::new();
@@ -335,15 +347,132 @@ pub fn fetch_picsum() -> Result<Vec<DiscoverItem>, String> {
     Ok(items)
 }
 
+/// Openverse CC-licensed wide high-res photo catalog (800M+ indexed photos, zero API key!)
+pub fn search_openverse(query: &str, page: u32) -> Result<Vec<DiscoverItem>, String> {
+    let page = page.max(1);
+    let q = if query.trim().is_empty() {
+        "landscape mountain"
+    } else {
+        query.trim()
+    };
+    let url = format!(
+        "https://api.openverse.org/v1/images/?q={}&aspect_ratio=wide&size=large&page_size=24&page={page}",
+        url_encode(q)
+    );
+    let bytes = http_get(&url, "application/json", 5 * 1024 * 1024)?;
+    let val: serde_json::Value = serde_json::from_slice(&bytes)
+        .map_err(|_| "Openverse returned invalid JSON".to_string())?;
+    let mut items = Vec::new();
+    if let Some(arr) = val.get("results").and_then(|v| v.as_array()) {
+        for e in arr {
+            let id = e.get("id").and_then(|v| v.as_str()).unwrap_or("");
+            let title = e.get("title").and_then(|v| v.as_str()).unwrap_or("Openverse Photo");
+            let full = e.get("url").and_then(|v| v.as_str()).unwrap_or("");
+            let thumb = e
+                .get("thumbnail")
+                .and_then(|v| v.as_str())
+                .unwrap_or(full);
+            let w = e.get("width").and_then(|v| v.as_u64()).unwrap_or(0);
+            let h = e.get("height").and_then(|v| v.as_u64()).unwrap_or(0);
+            let src = e.get("source").and_then(|v| v.as_str()).unwrap_or("openverse");
+            if id.is_empty() || full.is_empty() || w < h {
+                continue;
+            }
+            let ext = full
+                .split('?')
+                .next()
+                .and_then(|p| p.rsplit('.').next())
+                .unwrap_or("jpg")
+                .to_lowercase();
+            let clean_ext = match ext.as_str() {
+                "jpg" | "jpeg" | "png" | "webp" => ext.as_str(),
+                _ => "jpg",
+            };
+            items.push(DiscoverItem {
+                id: format!("ov_{id}"),
+                source: format!("Openverse ({src})"),
+                title: title.to_string(),
+                resolution: if w > 0 && h > 0 {
+                    format!("{w}×{h}")
+                } else {
+                    "HD".to_string()
+                },
+                thumb_url: thumb.to_string(),
+                full_url: full.to_string(),
+                ext: clean_ext.to_string(),
+            });
+        }
+    }
+    Ok(items)
+}
+
+/// Wikimedia Commons Featured Pictures of Landscapes (genuine 4K/8K photography, zero key!)
+pub fn fetch_wikimedia_featured(page: u32) -> Result<Vec<DiscoverItem>, String> {
+    let cats = [
+        "Category:Featured_pictures_of_landscapes",
+        "Category:Featured_pictures_of_night_scenes",
+        "Category:Featured_pictures_of_mountains",
+        "Category:Featured_pictures_of_space",
+        "Category:Featured_pictures_of_sunsets_and_sunrises",
+    ];
+    let cat = cats[((page.saturating_sub(1)) as usize) % cats.len()];
+    let url = format!(
+        "https://commons.wikimedia.org/w/api.php?action=query&generator=categorymembers&gcmtitle={cat}&gcmtype=file&gcmlimit=24&prop=imageinfo&iiprop=url|size&iiurlwidth=640&format=json"
+    );
+    let bytes = http_get(&url, "application/json", 4 * 1024 * 1024)?;
+    let val: serde_json::Value = serde_json::from_slice(&bytes)
+        .map_err(|_| "Wikimedia returned invalid JSON".to_string())?;
+    let mut items = Vec::new();
+    if let Some(pages) = val.pointer("/query/pages").and_then(|v| v.as_object()) {
+        for (pid, pval) in pages {
+            let raw_title = pval.get("title").and_then(|v| v.as_str()).unwrap_or("Featured");
+            let title = raw_title
+                .trim_start_matches("File:")
+                .replace('_', " ");
+            let Some(ii) = pval.get("imageinfo").and_then(|v| v.as_array()).and_then(|a| a.first()) else {
+                continue;
+            };
+            let full = ii.get("url").and_then(|v| v.as_str()).unwrap_or("");
+            let thumb = ii.get("thumburl").and_then(|v| v.as_str()).unwrap_or(full);
+            let w = ii.get("width").and_then(|v| v.as_u64()).unwrap_or(0);
+            let h = ii.get("height").and_then(|v| v.as_u64()).unwrap_or(0);
+            if full.is_empty() || w < h || w < 1280 {
+                continue;
+            }
+            let ext = full
+                .split('?')
+                .next()
+                .and_then(|p| p.rsplit('.').next())
+                .unwrap_or("jpg")
+                .to_lowercase();
+            if !matches!(ext.as_str(), "jpg" | "jpeg" | "png" | "webp") {
+                continue;
+            }
+            let tag = if w >= 7000 { "8K" } else if w >= 3800 { "4K" } else { "HD" };
+            items.push(DiscoverItem {
+                id: format!("wm_{pid}"),
+                source: "Wikimedia 8K".to_string(),
+                title,
+                resolution: format!("{tag} ({w}×{h})"),
+                thumb_url: thumb.to_string(),
+                full_url: full.to_string(),
+                ext,
+            });
+        }
+    }
+    Ok(items)
+}
+
 /// Official Pexels API (requires user's free API key from pexels.com/api)
-pub fn search_pexels(query: &str, api_key: &str) -> Result<Vec<DiscoverItem>, String> {
+pub fn search_pexels(query: &str, api_key: &str, page: u32) -> Result<Vec<DiscoverItem>, String> {
+    let page = page.max(1);
     let key = api_key.trim();
     if key.is_empty() {
         return Err("Add your free Pexels API key below (pexels.com/api) to unlock millions of 4K/8K photos!".to_string());
     }
     let q = if query.trim().is_empty() { "8k wallpaper landscape" } else { query.trim() };
     let url = format!(
-        "https://api.pexels.com/v1/search?query={}&orientation=landscape&per_page=24",
+        "https://api.pexels.com/v1/search?query={}&orientation=landscape&per_page=24&page={page}",
         url_encode(q)
     );
     let bytes = http_get_with_auth(&url, "application/json", Some(key), 4 * 1024 * 1024)?;
@@ -379,14 +508,15 @@ pub fn search_pexels(query: &str, api_key: &str) -> Result<Vec<DiscoverItem>, St
 }
 
 /// Official Unsplash API (requires user's free Access Key from unsplash.com/developers)
-pub fn search_unsplash(query: &str, api_key: &str) -> Result<Vec<DiscoverItem>, String> {
+pub fn search_unsplash(query: &str, api_key: &str, page: u32) -> Result<Vec<DiscoverItem>, String> {
+    let page = page.max(1);
     let key = api_key.trim();
     if key.is_empty() {
         return Err("Add your free Unsplash Access Key below (unsplash.com/developers) to browse 4K/8K photos!".to_string());
     }
     let q = if query.trim().is_empty() { "8k wallpaper" } else { query.trim() };
     let url = format!(
-        "https://api.unsplash.com/search/photos?query={}&orientation=landscape&per_page=24",
+        "https://api.unsplash.com/search/photos?query={}&orientation=landscape&per_page=24&page={page}",
         url_encode(q)
     );
     let auth = format!("Client-ID {key}");

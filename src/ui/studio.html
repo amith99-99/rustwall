@@ -1080,7 +1080,7 @@
       <img id="brandLogo" alt="RustWall" />
       <div>
         <div class="brand-title">RustWall</div>
-        <div class="brand-sub" id="brandVer">Studio v2.1</div>
+        <div class="brand-sub" id="brandVer">Studio v2.2</div>
       </div>
     </div>
 
@@ -1295,6 +1295,8 @@ let DISCOVER_SOURCE = 'wallhaven';
 let DISCOVER_QUERY = '';
 let DISCOVER_SORT = 'top';
 let DISCOVER_CAT = 'all';
+let DISCOVER_PAGE = 1;
+let DISCOVER_APPEND = false;
 let DISCOVER_LOADING = false;
 let DISCOVER_ERR = '';
 let TRY_PREV_ID = null;
@@ -1342,12 +1344,19 @@ window.__RUSTWALL_UPDATE_STATUS__ = function(res) {
 window.__RUSTWALL_DISCOVER__ = function(res) {
   DISCOVER_LOADING = false;
   if (res.ok) {
-    DISCOVER_ITEMS = res.items || [];
+    const incoming = res.items || [];
+    if (DISCOVER_APPEND) {
+      const seen = new Set(DISCOVER_ITEMS.map(x => x.id));
+      for (const it of incoming) if (!seen.has(it.id)) DISCOVER_ITEMS.push(it);
+    } else {
+      DISCOVER_ITEMS = incoming;
+    }
     DISCOVER_ERR = '';
   } else {
-    DISCOVER_ITEMS = [];
+    if (!DISCOVER_APPEND) DISCOVER_ITEMS = [];
     DISCOVER_ERR = res.error || 'Could not load catalog';
   }
+  DISCOVER_APPEND = false;
   if (CURRENT_TAB === 'discover') render();
 };
 
@@ -1871,7 +1880,9 @@ function renderInspector() {
 function renderDiscover(root) {
   if (!DISCOVER_LOADING && DISCOVER_ITEMS.length === 0 && !DISCOVER_ERR) {
     DISCOVER_LOADING = true;
-    post('discover_search', { source: DISCOVER_SOURCE, query: DISCOVER_QUERY, sort: DISCOVER_SORT, category: DISCOVER_CAT });
+    DISCOVER_PAGE = 1;
+    DISCOVER_APPEND = false;
+    post('discover_search', { source: DISCOVER_SOURCE, query: DISCOVER_QUERY, sort: DISCOVER_SORT, category: DISCOVER_CAT, page: 1 });
   }
   const keys = STATE.cfg.api_keys || { pexels_key: '', unsplash_key: '' };
   const extSites = [
@@ -1882,18 +1893,20 @@ function renderDiscover(root) {
     ['Pinterest 8K', 'https://www.pinterest.com/ideas/ultra-8k-wallpaper'],
     ['Magnific 8K', 'https://www.magnific.com/free-photos-vectors/8k-wallpaper'],
   ];
-  const needsSearch = ['wallhaven', 'nasa', 'pexels', 'unsplash'].includes(DISCOVER_SOURCE);
+  const quickTags = ['8k', 'cyberpunk', 'dark amoled', 'nature', 'mountains', 'space', 'cars', 'anime', 'minimal', 'sunset'];
+  const needsSearch = ['wallhaven', 'openverse', 'nasa', 'pexels', 'unsplash'].includes(DISCOVER_SOURCE);
+  const canLoadMore = ['wallhaven', 'openverse', 'wikimedia', 'nasa', 'picsum', 'pexels', 'unsplash'].includes(DISCOVER_SOURCE);
 
   root.innerHTML = `
     <div class="page-header">
       <div class="page-title">Discover Free 4K / 8K Wallpapers</div>
-      <div class="page-sub">Live built-in catalogs (Wallhaven, NASA Space, Bing 4K UHD, Picsum) + optional Pexels &amp; Unsplash official APIs.</div>
+      <div class="page-sub">Millions of free wallpapers across <b>6 zero-key live catalogs</b> + optional official Pexels &amp; Unsplash APIs!</div>
     </div>
 
     <div class="settings-group" style="padding:14px 16px;display:flex;flex-direction:column;gap:12px">
       <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
-        <div class="seg">
-          ${[['wallhaven','Wallhaven'],['bing','Bing 4K UHD'],['nasa','NASA Space'],['picsum','Picsum'],['pexels','Pexels API'],['unsplash','Unsplash API']].map(([k,l])=>
+        <div class="seg" style="flex-wrap:wrap">
+          ${[['wallhaven','Wallhaven'],['openverse','Openverse (800M+)'],['wikimedia','Wikimedia 8K'],['bing','Bing 4K'],['nasa','NASA Space'],['picsum','Picsum'],['pexels','Pexels API'],['unsplash','Unsplash API']].map(([k,l])=>
             `<button class="${DISCOVER_SOURCE===k?'active':''}" data-dsrc="${k}">${l}</button>`
           ).join('')}
         </div>
@@ -1905,7 +1918,7 @@ function renderDiscover(root) {
           <input class="search-input" id="discSearch" style="max-width:260px;padding:0 12px" placeholder="Search 8k, cyberpunk, space, nature…" value="${escapeAttr(DISCOVER_QUERY)}"/>
           ${DISCOVER_SOURCE==='wallhaven' ? `
             <div class="seg">
-              ${[['top','Top'],['latest','Latest'],['favorites','Fav'],['random','Random']].map(([k,l])=>
+              ${[['top','Top 1Y'],['latest','Latest'],['favorites','Fav'],['random','Random']].map(([k,l])=>
                 `<button class="${DISCOVER_SORT===k?'active':''}" data-dsort="${k}">${l}</button>`
               ).join('')}
             </div>
@@ -1915,6 +1928,9 @@ function renderDiscover(root) {
               ).join('')}
             </div>
           ` : ''}
+        </div>
+        <div class="chip-row">
+          ${quickTags.map(t => `<button class="chip ${DISCOVER_QUERY.toLowerCase()===t?'active':''}" data-dtag="${t}">${t}</button>`).join('')}
         </div>
       ` : ''}
 
@@ -1935,7 +1951,7 @@ function renderDiscover(root) {
       </div>
     ` : ''}
 
-    ${DISCOVER_ERR ? `<div class="empty"><h3>Notice</h3><p>${escapeHtml(DISCOVER_ERR)}</p></div>`
+    ${DISCOVER_ERR && DISCOVER_ITEMS.length === 0 ? `<div class="empty"><h3>Notice</h3><p>${escapeHtml(DISCOVER_ERR)}</p></div>`
       : DISCOVER_LOADING && DISCOVER_ITEMS.length === 0 ? `<div class="empty"><h3>Fetching fresh wallpapers…</h3></div>`
       : `<div class="grid">
           ${DISCOVER_ITEMS.map((it, idx) => `
@@ -1950,19 +1966,29 @@ function renderDiscover(root) {
               </div>
             </article>
           `).join('')}
-        </div>`}
+        </div>
+        ${canLoadMore && DISCOVER_ITEMS.length > 0 ? `
+          <div style="display:flex;justify-content:center;padding:22px 0 8px">
+            <button class="btn-primary" id="discMoreBtn" style="padding:0 26px;height:38px">
+              ${DISCOVER_LOADING ? 'Loading more…' : 'Load More Wallpapers'}
+            </button>
+          </div>
+        ` : ''}`}
   `;
-  const runSearch = () => {
+  const runSearch = (append = false) => {
     const inp = document.getElementById('discSearch');
     if (inp) DISCOVER_QUERY = inp.value.trim();
+    DISCOVER_APPEND = append;
+    DISCOVER_PAGE = append ? DISCOVER_PAGE + 1 : 1;
     DISCOVER_LOADING = true;
     DISCOVER_ERR = '';
     renderDiscover(root);
-    post('discover_search', { source: DISCOVER_SOURCE, query: DISCOVER_QUERY, sort: DISCOVER_SORT, category: DISCOVER_CAT });
+    post('discover_search', { source: DISCOVER_SOURCE, query: DISCOVER_QUERY, sort: DISCOVER_SORT, category: DISCOVER_CAT, page: DISCOVER_PAGE });
   };
-  root.querySelectorAll('[data-dsrc]').forEach(b => b.onclick = () => { DISCOVER_SOURCE = b.dataset.dsrc; DISCOVER_ITEMS = []; DISCOVER_ERR = ''; runSearch(); });
-  root.querySelectorAll('[data-dsort]').forEach(b => b.onclick = () => { DISCOVER_SORT = b.dataset.dsort; runSearch(); });
-  root.querySelectorAll('[data-dcat]').forEach(b => b.onclick = () => { DISCOVER_CAT = b.dataset.dcat; runSearch(); });
+  root.querySelectorAll('[data-dsrc]').forEach(b => b.onclick = () => { DISCOVER_SOURCE = b.dataset.dsrc; DISCOVER_ITEMS = []; DISCOVER_ERR = ''; runSearch(false); });
+  root.querySelectorAll('[data-dsort]').forEach(b => b.onclick = () => { DISCOVER_SORT = b.dataset.dsort; runSearch(false); });
+  root.querySelectorAll('[data-dcat]').forEach(b => b.onclick = () => { DISCOVER_CAT = b.dataset.dcat; runSearch(false); });
+  root.querySelectorAll('[data-dtag]').forEach(b => b.onclick = () => { DISCOVER_QUERY = b.dataset.dtag; const inp = document.getElementById('discSearch'); if (inp) inp.value = DISCOVER_QUERY; runSearch(false); });
   root.querySelectorAll('[data-exturl]').forEach(b => b.onclick = () => { post('open_url', { url: b.dataset.exturl }); });
   const sk = document.getElementById('saveApiKeyBtn');
   if (sk) sk.onclick = () => {
@@ -1972,10 +1998,11 @@ function renderDiscover(root) {
     else STATE.cfg.api_keys.unsplash_key = val;
     syncConfig(true);
     toast('API key saved!');
-    runSearch();
+    runSearch(false);
   };
-  const go = document.getElementById('discGoBtn'); if (go) go.onclick = runSearch;
-  const ds = document.getElementById('discSearch'); if (ds) ds.onkeydown = e => { if (e.key === 'Enter') runSearch(); };
+  const go = document.getElementById('discGoBtn'); if (go) go.onclick = () => runSearch(false);
+  const more = document.getElementById('discMoreBtn'); if (more) more.onclick = () => runSearch(true);
+  const ds = document.getElementById('discSearch'); if (ds) ds.onkeydown = e => { if (e.key === 'Enter') runSearch(false); };
   root.querySelectorAll('[data-didx]').forEach(c => c.onclick = () => {
     const item = DISCOVER_ITEMS[parseInt(c.dataset.didx)];
     if (!item) return;

@@ -57,6 +57,8 @@ struct UiMsg {
     #[serde(default)]
     category: Option<String>,
     #[serde(default)]
+    page: Option<u32>,
+    #[serde(default)]
     item: Option<DiscoverItem>,
     #[serde(default)]
     url: Option<String>,
@@ -412,17 +414,20 @@ pub fn run_ui() {
                         let query = msg.query.unwrap_or_default();
                         let sort = msg.sort.unwrap_or_else(|| "top".to_string());
                         let cat = msg.category.unwrap_or_else(|| "all".to_string());
+                        let page = msg.page.unwrap_or(1);
                         let pexels_key = cfg.api_keys.pexels_key.clone();
                         let unsplash_key = cfg.api_keys.unsplash_key.clone();
                         let p = proxy_disc.clone();
                         std::thread::spawn(move || {
                             let res = match source.as_str() {
-                                "nasa" => discover::search_nasa_images(&query),
+                                "openverse" => discover::search_openverse(&query, page),
+                                "wikimedia" => discover::fetch_wikimedia_featured(page),
+                                "nasa" => discover::search_nasa_images(&query, page),
                                 "bing" => discover::fetch_bing_uhd(),
-                                "picsum" => discover::fetch_picsum(),
-                                "pexels" => discover::search_pexels(&query, &pexels_key),
-                                "unsplash" => discover::search_unsplash(&query, &unsplash_key),
-                                _ => discover::search_wallhaven(&query, &sort, &cat),
+                                "picsum" => discover::fetch_picsum(page),
+                                "pexels" => discover::search_pexels(&query, &pexels_key, page),
+                                "unsplash" => discover::search_unsplash(&query, &unsplash_key, page),
+                                _ => discover::search_wallhaven(&query, &sort, &cat, page),
                             };
                             let _ = p.send_event(UserEvent::DiscoverResult(res));
                         });

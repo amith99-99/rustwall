@@ -9,12 +9,22 @@ Built for **near-zero RAM overhead**, **smooth 60 FPS GPU rendering**, and **uni
 ## Download & Install (Windows 10/11)
 
 Grab the latest release from [GitHub Releases](https://github.com/amith99-99/rustwall/releases/latest):
-- **`RustWall-Setup-v2.1.0.exe`** — Recommended installer (Start Menu, Desktop shortcut, optional Start with Windows, clean uninstaller)
+- **`RustWall-Setup-v2.2.0.exe`** — Recommended installer (Start Menu, Desktop shortcut, optional Start with Windows, clean uninstaller)
 - **`RustWall.exe`** — Standalone portable executable
 
 ---
 
-## What's New in v2.1.0
+## What's New in v2.2.0
+- **Massive Discover Expansion (6 Zero-Key Live Catalogs!)**:
+  - **Openverse (800M+ CC Images)** — Zero-key search across Wikimedia, Flickr, museum archives, and more (`api.openverse.org`).
+  - **Wikimedia Commons 8K Featured** — Curated ultra-high-resolution photography (up to 8K) rotating across landscapes, night sky, mountains, space, and sunsets.
+  - **Wallhaven Fix (`topRange=1y` + `relevance`)** — Fixed empty default results when searching or browsing top wallpapers.
+  - Plus **NASA Space Library**, **Bing 4K UHD Daily**, and **Picsum** curated HD photography.
+- **`Load More Wallpapers` Pagination** — Load page after page across Wallhaven, Openverse, Wikimedia, NASA, Picsum, Pexels, and Unsplash without replacing your grid.
+- **Quick Category Tag Chips** — 1-click search pills (`8k`, `cyberpunk`, `dark amoled`, `nature`, `mountains`, `space`, `cars`, `anime`, `minimal`, `sunset`).
+- **Official Pexels & Unsplash API Support + 1-Click 8K Site Links** — Paste a free official API key for Pexels/Unsplash or open Pexels, Unsplash, 4KWallpapers, HDQwalls, Pinterest, and Magnific in your browser.
+
+## Previously in v2.1.0
 - **Fixed NASA Catalog** — Switched from rate-limited `DEMO_KEY` APOD to unlimited **NASA Image Library** (`images-api.nasa.gov`).
 - **4 Live Zero-Key Catalogs**: **Wallhaven**, **Bing 4K UHD Daily** (16 world photos), **NASA Space Library**, and **Picsum** curated HD photography!
 - **Official Pexels & Unsplash API Support** — Paste a free API key in Discover to browse millions of 4K/8K photos inside Studio.
