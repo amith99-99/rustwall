@@ -37,7 +37,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DestroyWindow, FindWindowW, GetWindowLongPtrW, RegisterClassW,
     SetForegroundWindow, SetWindowLongPtrW, SetWindowPos, ShowWindow, UpdateLayeredWindow,
     GWLP_HWNDPARENT, GWL_EXSTYLE, HWND_BOTTOM, HWND_TOPMOST, SWP_FRAMECHANGED, SWP_NOACTIVATE,
-    SWP_NOMOVE, SWP_NOSIZE, SWP_SHOWWINDOW, SW_SHOWNOACTIVATE, ULW_ALPHA, WM_KEYDOWN,
+    SWP_NOMOVE, SWP_NOOWNERZORDER, SWP_NOSIZE, SWP_SHOWWINDOW, SW_SHOWNOACTIVATE, ULW_ALPHA, WM_KEYDOWN,
     WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_RBUTTONUP, WS_EX_LAYERED,
     WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TRANSPARENT, WS_POPUP,
 };
@@ -382,7 +382,7 @@ impl WidgetOverlay {
         } else if cfg.widgets.show_weather || cfg.widgets.show_system_stats {
             Duration::from_millis(33) // smooth 30 FPS for animated weather & telemetry sparklines
         } else {
-            Duration::from_millis(500) // 2 FPS for static clock/calendar/battery
+            Duration::from_millis(1000) // 1 FPS for static clock/calendar/battery (zero DWM bloat)
         };
         if !force && self.last_draw.elapsed() < min_interval {
             return;
@@ -472,7 +472,7 @@ impl WidgetOverlay {
                 Some(&blend),
                 ULW_ALPHA,
             );
-            if !self.edit_mode && self.last_z_fix.elapsed() >= Duration::from_secs(2) {
+            if !self.edit_mode && self.last_z_fix.elapsed() >= Duration::from_secs(10) {
                 self.last_z_fix = Instant::now();
                 let z = if cfg.widgets.always_on_top { HWND_TOPMOST } else { HWND_BOTTOM };
                 let _ = SetWindowPos(
@@ -482,7 +482,7 @@ impl WidgetOverlay {
                     0,
                     0,
                     0,
-                    SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE,
+                    SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER,
                 );
             }
             static LOGGED_ULW: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);

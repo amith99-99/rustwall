@@ -41,9 +41,10 @@ use windows::Win32::System::RemoteDesktop::{
     WTSRegisterSessionNotification, WTSUnRegisterSessionNotification, NOTIFY_FOR_THIS_SESSION,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, GetCursorPos, PeekMessageW,
-    PostQuitMessage, RegisterClassW, RegisterWindowMessageW, TranslateMessage, CREATESTRUCTW,
-    CS_HREDRAW, CS_VREDRAW, MSG, PM_REMOVE, WM_COPYDATA, WM_DISPLAYCHANGE, WM_LBUTTONDBLCLK,
+    CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, GetCursorPos,
+    MsgWaitForMultipleObjectsEx, PeekMessageW, PostQuitMessage, RegisterClassW,
+    RegisterWindowMessageW, TranslateMessage, CREATESTRUCTW, CS_HREDRAW, CS_VREDRAW, MSG,
+    MWMO_INPUTAVAILABLE, PM_REMOVE, QS_ALLINPUT, WM_COPYDATA, WM_DISPLAYCHANGE, WM_LBUTTONDBLCLK,
     WM_QUIT, WM_RBUTTONUP, WM_WTSSESSION_CHANGE, WNDCLASSW, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
     WS_POPUP,
 };
@@ -69,6 +70,17 @@ pub fn log_line(msg: &str) {
         .unwrap_or_else(|| std::path::PathBuf::from("engine.log"));
     if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(path) {
         let _ = writeln!(f, "{msg}");
+    }
+}
+
+/// Sleep for `dur` while immediately waking on ANY Win32 message (prevents desktop / Explorer right-click lag!).
+fn pump_wait(dur: Duration) {
+    let ms = dur.as_millis().min(u32::MAX as u128) as u32;
+    if ms == 0 {
+        return;
+    }
+    unsafe {
+        let _ = MsgWaitForMultipleObjectsEx(None, ms, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
     }
 }
 
@@ -832,10 +844,10 @@ pub fn run_daemon(open_ui_on_start: bool) {
                 }
             }
 
-            // Sleep cheaply while paused (unless a fresh wallpaper or live widget drag needs its frame)
+            // Sleep cheaply while paused (wakes instantly on Win32/Explorer messages!)
             if effective_paused && !force_render_once && !widget_edit_mode {
                 last_frame = Instant::now();
-                std::thread::sleep(Duration::from_millis(80));
+                pump_wait(Duration::from_millis(80));
                 continue;
             }
             let bypass_budget = force_render_once;
@@ -870,13 +882,13 @@ pub fn run_daemon(open_ui_on_start: bool) {
                         last_trim = Instant::now();
                         trim_working_set();
                     }
-                    std::thread::sleep(Duration::from_millis(sleep_ms));
+                    pump_wait(Duration::from_millis(sleep_ms));
                 } else {
                     if last_trim.elapsed() >= Duration::from_secs(12) {
                         last_trim = Instant::now();
                         trim_working_set();
                     }
-                    std::thread::sleep(Duration::from_millis(120));
+                    pump_wait(Duration::from_millis(120));
                 }
                 continue;
             }
@@ -892,7 +904,7 @@ pub fn run_daemon(open_ui_on_start: bool) {
             if !bypass_budget && elapsed < frame_budget {
                 let remain = frame_budget - elapsed;
                 if remain > Duration::from_millis(2) {
-                    std::thread::sleep(remain - Duration::from_millis(1));
+                    pump_wait(remain - Duration::from_millis(1));
                 } else {
                     std::thread::yield_now();
                 }
