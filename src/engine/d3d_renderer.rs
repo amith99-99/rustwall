@@ -1187,15 +1187,25 @@ pub unsafe fn draw_widgets(
             let mon = months.get((st.wMonth as usize).saturating_sub(1)).copied().unwrap_or("");
             let date_str = format!("{}, {:02} {} {}", dow, st.wDay, mon, st.wYear);
 
-            let box_w = if wg.clock_transparent { 480.0 * scale } else if wg.show_seconds { 430.0 * scale } else { 360.0 * scale };
-            let box_h = (if wg.clock_transparent { 136.0 } else if wg.show_greeting { 142.0 } else { 116.0 }) * scale;
+            let box_w = if wg.clock_transparent { 300.0 * scale } else if wg.show_seconds { 430.0 * scale } else { 360.0 * scale };
+            let box_h = (if wg.clock_transparent { 126.0 } else if wg.show_greeting { 142.0 } else { 116.0 }) * scale;
             let (x, y) = resolve_pos("clock", wg.clock_position, box_w, box_h, bottom_reserve);
             if wg.clock_transparent && wg.show_clock {
                 // Pure Transparent Typography Day + Date + Time (Rainmeter Mond style, zero box!)
-                let align = match wg.clock_position {
-                    CornerPosition::TopLeft | CornerPosition::BottomLeft => DWRITE_TEXT_ALIGNMENT_LEADING,
-                    CornerPosition::TopRight | CornerPosition::BottomRight => DWRITE_TEXT_ALIGNMENT_TRAILING,
-                    CornerPosition::Center => DWRITE_TEXT_ALIGNMENT_CENTER,
+                let align = if let Some(p) = wg.custom_positions.get("clock") {
+                    if p[0] < 0.33 {
+                        DWRITE_TEXT_ALIGNMENT_LEADING
+                    } else if p[0] > 0.67 {
+                        DWRITE_TEXT_ALIGNMENT_TRAILING
+                    } else {
+                        DWRITE_TEXT_ALIGNMENT_CENTER
+                    }
+                } else {
+                    match wg.clock_position {
+                        CornerPosition::TopLeft | CornerPosition::BottomLeft => DWRITE_TEXT_ALIGNMENT_LEADING,
+                        CornerPosition::TopRight | CornerPosition::BottomRight => DWRITE_TEXT_ALIGNMENT_TRAILING,
+                        CornerPosition::Center => DWRITE_TEXT_ALIGNMENT_CENTER,
+                    }
                 };
                 let c_fg_ov = fg_for("clock");
                 let c_wb = c_fg_ov.as_ref().unwrap_or(wb);
