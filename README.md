@@ -9,12 +9,17 @@ Built for **near-zero RAM overhead**, **smooth 60 FPS GPU rendering**, and **uni
 ## Download & Install (Windows 10/11)
 
 Grab the latest release from [GitHub Releases](https://github.com/amith99-99/rustwall/releases/latest):
-- **`RustWall-Setup-v2.10.0.exe`** — Recommended installer (Start Menu, Desktop shortcut, optional Start with Windows, clean uninstaller)
+- **`RustWall-Setup-v2.11.0.exe`** — Recommended installer (Start Menu, Desktop shortcut, optional Start with Windows, clean uninstaller)
 - **`RustWall.exe`** — Standalone portable executable
 
 ---
 
-## What's New in v2.10.0
+## What's New in v2.11.0
+- **Minimal Glassmorphism UI Redesign (Light/Dark) & Pure-Text Widgets (PR #2):**
+  - Updated Studio glassmorphism theme (Light & Dark modes) and refined pure-text desktop widgets across the Direct2D/DirectWrite renderer and interactive overlay.
+  - Includes `cargo run --release` quickstart documentation (PR #1).
+
+## Previously in v2.10.0
 - **Smart Auto-Updater with Background Download, Start/Exit Install & Offline Fallback:**
   - **Live Status Badge in Studio:** `Updates & About` now dynamically shows **`● Update Available`**, **`● Downloading…`**, **`● Update Ready (Installs on Start / Exit)`**, **`● Offline · Using Local Version`**, or **`● Up to date`** — never a hardcoded static label.
   - **Automatic Background Download:** When a newer GitHub Release is published, RustWall automatically downloads & verifies (`MZ` PE check + HTTP status check) the update into `%APPDATA%\RustWall\update`.
