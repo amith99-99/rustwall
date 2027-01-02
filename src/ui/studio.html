@@ -8,7 +8,7 @@
   @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Syne:wght@700;800&display=swap');
 
   :root {
-    --bg: #050811;
+    --bg: #07111b;
     --surface: rgba(12, 18, 32, 0.54);
     --surface-solid: #0c1220;
     --card: rgba(255, 255, 255, 0.06);
@@ -82,7 +82,8 @@
     position: fixed;
     inset: -25%;
     background:
-      radial-gradient(720px 520px at 12% 10%, rgba(56, 189, 248, 0.28), transparent 62%),
+      linear-gradient(180deg, var(--bg) 16%, transparent 28%),
+      radial-gradient(720px 520px at 12% 10%, rgba(56, 189, 248, 0.24), transparent 62%),
       radial-gradient(640px 500px at 88% 16%, rgba(45, 212, 191, 0.24), transparent 62%),
       radial-gradient(680px 520px at 52% 94%, rgba(99, 102, 241, 0.26), transparent 65%),
       radial-gradient(460px 360px at 32% 58%, rgba(37, 99, 235, 0.16), transparent 65%);
@@ -5251,6 +5252,7 @@ function applyStudioTheme(mode) {
   if (ico) ico.textContent = isLight ? '🌙' : '☀️';
   if (lbl) lbl.textContent = isLight ? 'Dark' : 'Light';
   try { localStorage.setItem('rw_theme_mode', isLight ? 'light' : 'dark'); } catch {}
+  try { post('set_ui_theme', { enabled: !isLight }); } catch {}
 }
 applyStudioTheme((() => { try { return localStorage.getItem('rw_theme_mode') || 'light'; } catch { return 'light'; } })());
 const _ttb = document.getElementById('themeToggleBtn');

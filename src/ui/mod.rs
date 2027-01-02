@@ -18,7 +18,9 @@ use tao::event_loop::{ControlFlow, EventLoopBuilder};
 use tao::platform::windows::WindowExtWindows;
 use tao::window::WindowBuilder;
 use windows::Win32::Foundation::HWND;
-use windows::Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWA_USE_IMMERSIVE_DARK_MODE};
+use windows::Win32::Graphics::Dwm::{
+    DwmSetWindowAttribute, DWMWINDOWATTRIBUTE, DWMWA_USE_IMMERSIVE_DARK_MODE,
+};
 use wry::{DragDropEvent, WebContext, WebViewBuilder};
 
 const STUDIO_HTML: &str = include_str!("studio.html");
@@ -68,14 +70,36 @@ struct UiMsg {
     title: Option<String>,
 }
 
-fn enable_dark_titlebar(hwnd_raw: isize) {
+fn set_titlebar_theme(hwnd_raw: isize, is_dark: bool) {
     unsafe {
-        let dark: i32 = 1;
+        let hwnd = HWND(hwnd_raw as *mut _);
+        let dark: i32 = if is_dark { 1 } else { 0 };
         let _ = DwmSetWindowAttribute(
-            HWND(hwnd_raw as *mut _),
+            hwnd,
             DWMWA_USE_IMMERSIVE_DARK_MODE,
             &dark as *const i32 as *const _,
             std::mem::size_of::<i32>() as u32,
+        );
+        // COLORREF is 0x00BBGGRR: Dark = #07111b, Light = #e7f0fa
+        let caption_color: u32 = if is_dark { 0x001B_1107 } else { 0x00FA_F0E7 };
+        let text_color: u32 = if is_dark { 0x00FF_F8F3 } else { 0x0028_160B };
+        let _ = DwmSetWindowAttribute(
+            hwnd,
+            DWMWINDOWATTRIBUTE(35), // DWMWA_CAPTION_COLOR
+            &caption_color as *const u32 as *const _,
+            std::mem::size_of::<u32>() as u32,
+        );
+        let _ = DwmSetWindowAttribute(
+            hwnd,
+            DWMWINDOWATTRIBUTE(34), // DWMWA_BORDER_COLOR
+            &caption_color as *const u32 as *const _,
+            std::mem::size_of::<u32>() as u32,
+        );
+        let _ = DwmSetWindowAttribute(
+            hwnd,
+            DWMWINDOWATTRIBUTE(36), // DWMWA_TEXT_COLOR
+            &text_color as *const u32 as *const _,
+            std::mem::size_of::<u32>() as u32,
         );
     }
 }
@@ -251,8 +275,8 @@ pub fn run_ui() {
         .build(&event_loop)
         .expect("Failed to create RustWall Studio window");
 
-    // Seamless dark obsidian Windows 11 titlebar matching our Apple-style Studio canvas
-    enable_dark_titlebar(window.hwnd());
+    // Seamless Windows 11 titlebar matching our Studio canvas
+    set_titlebar_theme(window.hwnd(), true);
 
     // Store WebView2 profile in %LOCALAPPDATA%\RustWall\WebView2 so Program Files installs work cleanly
     let wv_data_dir = std::env::var_os("LOCALAPPDATA")
@@ -613,6 +637,10 @@ pub fn run_ui() {
                             build_init_payload(&cfg)
                         );
                         let _ = webview.evaluate_script(&js);
+                    }
+                    "set_ui_theme" => {
+                        let is_dark = msg.enabled.unwrap_or(true);
+                        set_titlebar_theme(window.hwnd(), is_dark);
                     }
                     "set_autostart" => {
                         if let Some(en) = msg.enabled {
