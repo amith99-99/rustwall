@@ -25,6 +25,14 @@ pub fn is_enabled() -> bool {
         )
         .is_ok();
         let _ = RegCloseKey(hkey);
+        if ok {
+            let len = (size as usize / 2).saturating_sub(1);
+            let val = String::from_utf16_lossy(&buf[..len]);
+            // Migrate legacy autostart entry to `--daemon-only` so PC boot starts silently in system tray
+            if !val.contains("--daemon-only") {
+                let _ = set_enabled(true);
+            }
+        }
         ok
     }
 }
@@ -37,7 +45,7 @@ pub fn set_enabled(enable: bool) -> Result<(), String> {
             .map_err(|e| e.to_string())?;
         let res = if enable {
             let exe = std::env::current_exe().map_err(|e| e.to_string())?;
-            let cmd = format!("\"{}\"", exe.to_string_lossy());
+            let cmd = format!("\"{}\" --daemon-only", exe.to_string_lossy());
             let mut wide: Vec<u16> = cmd.encode_utf16().collect();
             wide.push(0);
             let bytes = std::slice::from_raw_parts(wide.as_ptr() as *const u8, wide.len() * 2);

@@ -261,6 +261,13 @@ fn build_init_payload(cfg: &AppConfig) -> String {
 }
 
 pub fn run_ui() {
+    // Keep WebView2 JS heap & background processes lean while Studio is open
+    if std::env::var_os("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS").is_none() {
+        std::env::set_var(
+            "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS",
+            "--js-flags=--max-old-space-size=64 --disable-background-networking",
+        );
+    }
     let event_loop = EventLoopBuilder::<UserEvent>::with_user_event().build();
     let proxy_ipc = event_loop.create_proxy();
     let proxy_drop = event_loop.create_proxy();

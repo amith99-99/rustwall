@@ -906,8 +906,8 @@ pub fn run_daemon(open_ui_on_start: bool) {
             let mut cur_pt = windows::Win32::Foundation::POINT::default();
             let _ = GetCursorPos(&mut cur_pt);
 
-            // Periodic gentle working-set trim (reclaims one-time DX/MF init scratch pages)
-            if last_trim.elapsed() >= Duration::from_secs(20) {
+            // Immediate post-init trim at frame 10, then gentle periodic trim
+            if frame_count == 10 || last_trim.elapsed() >= Duration::from_secs(15) {
                 last_trim = Instant::now();
                 trim_working_set();
             }
