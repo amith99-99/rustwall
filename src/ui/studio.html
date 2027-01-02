@@ -2144,6 +2144,10 @@
     </button>
 
     <div class="nav-section">System</div>
+    <button class="nav-item" data-tab="optimize">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4"/></svg>
+      Optimize PC
+    </button>
     <button class="nav-item" data-tab="power">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
       Smart Power
@@ -2194,6 +2198,7 @@
         <button data-tab="all" class="active">Wallpapers</button>
         <button data-tab="widgets">Widgets</button>
         <button data-tab="displays">Displays</button>
+        <button data-tab="optimize">Optimize PC</button>
         <button data-tab="power">Settings</button>
       </nav>
 
@@ -2360,6 +2365,42 @@ let DISCOVER_SCROLL_BOUND = false;
 let TRY_PREV_ID = null;
 let TRY_SECONDS = 0;
 let TRY_TIMER = null;
+let PC_SCAN = null;
+let PC_SCANNING = false;
+let PC_OPT_RUNNING = false;
+let PC_OPT_RESULT = null;
+const PC_OPT_SEL = {
+  clean_user_temp: true,
+  clean_win_temp: true,
+  clean_prefetch: true,
+  clean_crash_dumps: true,
+  flush_dns: true,
+  trim_ram: true,
+  high_perf_power: false,
+  services: {}
+};
+
+window.__RUSTWALL_PC_SCAN__ = function(rep) {
+  PC_SCANNING = false;
+  if (rep) {
+    PC_SCAN = rep;
+    (rep.services || []).forEach(s => {
+      if (PC_OPT_SEL.services[s.name] === undefined) PC_OPT_SEL.services[s.name] = !!s.default_selected;
+    });
+  }
+  if (CURRENT_TAB === 'optimize') render();
+};
+window.__RUSTWALL_PC_OPT__ = function(rep) {
+  PC_OPT_RUNNING = false;
+  PC_OPT_RESULT = rep;
+  if (rep && rep.message) toast(rep.message);
+  if (CURRENT_TAB === 'optimize') render();
+};
+window.__RUSTWALL_PC_RESTORE__ = function(res) {
+  PC_OPT_RUNNING = false;
+  if (res && res.message) toast(res.message);
+  if (CURRENT_TAB === 'optimize') render();
+};
 
 // Called by Rust backend
 window.__RUSTWALL_INIT__ = function(data) {
@@ -2840,7 +2881,7 @@ function updateChrome() {
   const _itb = document.getElementById('inspToggleBtn');
   if (_itb) _itb.style.display = showGalleryControls ? 'inline-flex' : 'none';
   if (!showGalleryControls) document.getElementById('inspectorPanel')?.classList.remove('open');
-  const topMap = { all: 'all', shaders: 'all', local: 'all', discover: 'all', widgets: 'widgets', displays: 'displays', playlists: 'displays', power: 'power', about: 'power' };
+  const topMap = { all: 'all', shaders: 'all', local: 'all', discover: 'all', widgets: 'widgets', displays: 'displays', playlists: 'displays', optimize: 'optimize', power: 'power', about: 'power' };
   const topKey = topMap[CURRENT_TAB] || 'all';
   document.querySelectorAll('#topNav button[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === topKey));
 }
@@ -2851,6 +2892,7 @@ function render() { const _mq = document.getElementById('muteQuickBtn'); if (_mq
     widgets: ['Customize', 'Desktop Widgets Studio'],
     displays: ['Customize', 'Displays & Layout'],
     playlists: ['Customize', 'Playlists & OLED Care'],
+    optimize: ['System', 'Optimize PC & Cleanup'],
     power: ['System', 'Smart Power & Startup'],
     about: ['System', 'Updates & About'],
   };
@@ -2882,6 +2924,8 @@ function render() { const _mq = document.getElementById('muteQuickBtn'); if (_mq
     renderDisplays(content);
   } else if (CURRENT_TAB === 'playlists') {
     renderPlaylists(content);
+  } else if (CURRENT_TAB === 'optimize') {
+    renderOptimize(content);
   } else if (CURRENT_TAB === 'power') {
     renderPower(content);
   } else if (CURRENT_TAB === 'about') {
@@ -4852,6 +4896,146 @@ function renderPlaylists(root) {
   });
 }
 
+function fmtBytes(b) {
+  if (!b || b <= 0) return '0 MB';
+  if (b >= 1024 * 1024 * 1024) return (b / (1024 * 1024 * 1024)).toFixed(2) + ' GB';
+  if (b >= 1024 * 1024) return (b / (1024 * 1024)).toFixed(1) + ' MB';
+  return Math.max(1, Math.round(b / 1024)) + ' KB';
+}
+
+function renderOptimize(root) {
+  if (!PC_SCAN && !PC_SCANNING) {
+    PC_SCANNING = true;
+    post('scan_pc', {});
+  }
+  const s = PC_SCAN;
+  const svcs = s ? (s.services || []) : [];
+  const runningSvcs = svcs.filter(x => x.running).length;
+  const selectedSvcCount = svcs.filter(x => PC_OPT_SEL.services[x.name] && !x.disabled).length;
+
+  root.innerHTML = `
+    <div class="page-header" style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap">
+      <div>
+        <div class="page-title">Optimize PC &amp; Cleanup</div>
+        <div class="page-sub">Clean Temp, Windows\\Temp, Prefetch, Crash Dumps, flush DNS, trim RAM &amp; tame heavy background services for smoother FPS.</div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <button class="glass-btn" id="pcScanBtn" ${PC_SCANNING || PC_OPT_RUNNING ? 'disabled' : ''}>${PC_SCANNING ? 'Scanning…' : 'Scan Again'}</button>
+        <button class="glass-btn" id="pcRestoreBtn" ${PC_OPT_RUNNING ? 'disabled' : ''} title="Re-enable default Windows services">Restore Services</button>
+        <button class="btn-primary" id="pcOptBtn" ${PC_OPT_RUNNING ? 'disabled' : ''}>${PC_OPT_RUNNING ? 'Optimizing…' : 'Optimize PC Now'}</button>
+      </div>
+    </div>
+
+    ${PC_OPT_RESULT ? `
+      <div class="settings-group" style="margin-bottom:12px;background:rgba(45,212,191,0.10);border-color:rgba(45,212,191,0.35)">
+        <div class="settings-row">
+          <div>
+            <div class="label" style="color:#4ade80">Optimization Complete</div>
+            <div class="desc">${escapeHtml(PC_OPT_RESULT.message)}</div>
+          </div>
+          <span style="font-size:12px;font-weight:700;color:#4ade80">${fmtBytes(PC_OPT_RESULT.bytes_freed)} Freed</span>
+        </div>
+      </div>
+    ` : ''}
+
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px">
+      <div class="settings-group" style="padding:12px 14px;margin:0">
+        <div style="font-size:10px;font-weight:700;color:var(--text-3);letter-spacing:.06em">SYSTEM MEMORY</div>
+        <div style="font-size:17px;font-weight:700;margin-top:2px;color:var(--accent)">${s ? `${(s.ram_used_mb/1024).toFixed(1)} / ${(s.ram_total_mb/1024).toFixed(1)} GB (${s.ram_percent}%)` : 'Scanning…'}</div>
+        <div class="desc" style="font-size:10.5px;margin-top:2px">${s ? `${s.ram_total_mb - s.ram_used_mb} MB free physical RAM` : 'Reading Windows memory'}</div>
+      </div>
+      <div class="settings-group" style="padding:12px 14px;margin:0">
+        <div style="font-size:10px;font-weight:700;color:var(--text-3);letter-spacing:.06em">CLEANABLE JUNK</div>
+        <div style="font-size:17px;font-weight:700;margin-top:2px;color:#fbbf24">${s ? fmtBytes(s.total_junk_bytes) : 'Scanning…'}</div>
+        <div class="desc" style="font-size:10.5px;margin-top:2px">${s ? `${s.total_junk_files} files across Temp &amp; Prefetch` : 'Checking temp folders'}</div>
+      </div>
+      <div class="settings-group" style="padding:12px 14px;margin:0">
+        <div style="font-size:10px;font-weight:700;color:var(--text-3);letter-spacing:.06em">BACKGROUND SERVICES</div>
+        <div style="font-size:17px;font-weight:700;margin-top:2px;color:#4ade80">${s ? `${runningSvcs} Running · ${selectedSvcCount} to Tune` : 'Checking…'}</div>
+        <div class="desc" style="font-size:10.5px;margin-top:2px">100% safe &amp; reversible Windows list</div>
+      </div>
+    </div>
+
+    <div class="settings-group">
+      <div style="padding:10px 14px 4px;font-size:10.5px;font-weight:700;letter-spacing:.07em;color:var(--text-3)">JUNK, CACHE &amp; SYSTEM TUNING</div>
+      <div class="settings-row">
+        <div><div class="label">User %TEMP% Folder</div><div class="desc">${s ? `${fmtBytes(s.user_temp_bytes)} (${s.user_temp_files} files)` : 'Scanning…'} — App installer &amp; runtime temp leftovers</div></div>
+        <label class="switch"><input type="checkbox" data-pcopt="clean_user_temp" ${PC_OPT_SEL.clean_user_temp?'checked':''}/><span class="track"></span></label>
+      </div>
+      <div class="settings-row">
+        <div><div class="label">C:\\Windows\\Temp</div><div class="desc">${s ? `${fmtBytes(s.win_temp_bytes)} (${s.win_temp_files} files)` : 'Scanning…'} — System-wide Windows temporary files (Admin)</div></div>
+        <label class="switch"><input type="checkbox" data-pcopt="clean_win_temp" ${PC_OPT_SEL.clean_win_temp?'checked':''}/><span class="track"></span></label>
+      </div>
+      <div class="settings-row">
+        <div><div class="label">C:\\Windows\\Prefetch</div><div class="desc">${s ? `${fmtBytes(s.prefetch_bytes)} (${s.prefetch_files} files)` : 'Scanning…'} — Clears old app launch trace cache (Admin)</div></div>
+        <label class="switch"><input type="checkbox" data-pcopt="clean_prefetch" ${PC_OPT_SEL.clean_prefetch?'checked':''}/><span class="track"></span></label>
+      </div>
+      <div class="settings-row">
+        <div><div class="label">Local CrashDumps</div><div class="desc">${s ? `${fmtBytes(s.extra_cache_bytes)} (${s.extra_cache_files} files)` : 'Scanning…'} — Stale .dmp crash logs in LocalAppData</div></div>
+        <label class="switch"><input type="checkbox" data-pcopt="clean_crash_dumps" ${PC_OPT_SEL.clean_crash_dumps?'checked':''}/><span class="track"></span></label>
+      </div>
+      <div class="settings-row">
+        <div><div class="label">Flush DNS Resolver Cache &amp; Trim Working Set RAM</div><div class="desc">Refreshes DNS lookup table and reclaims unused memory pages</div></div>
+        <label class="switch"><input type="checkbox" data-pcopt="flush_dns" ${PC_OPT_SEL.flush_dns?'checked':''}/><span class="track"></span></label>
+      </div>
+      <div class="settings-row">
+        <div><div class="label">Switch to High Performance Power Plan</div><div class="desc">Maximizes CPU boost responsiveness when plugged in (Admin)</div></div>
+        <label class="switch"><input type="checkbox" data-pcopt="high_perf_power" ${PC_OPT_SEL.high_perf_power?'checked':''}/><span class="track"></span></label>
+      </div>
+    </div>
+
+    <div class="settings-group">
+      <div style="padding:10px 14px 4px;font-size:10.5px;font-weight:700;letter-spacing:.07em;color:var(--text-3)">UNWANTED OPTIONAL SERVICES (SAFE TO DISABLE · REVERSIBLE)</div>
+      ${svcs.length === 0 ? `<div class="settings-row"><div class="desc">Scanning Windows services…</div></div>` : svcs.map(sv => `
+        <div class="settings-row">
+          <div style="flex:1;padding-right:12px">
+            <div class="label" style="display:flex;align-items:center;gap:8px">
+              <span>${escapeHtml(sv.label)}</span>
+              <code style="font-size:10px;opacity:.75">${escapeHtml(sv.name)}</code>
+              <span style="font-size:10px;font-weight:700;padding:1px 7px;border-radius:99px;background:${sv.disabled?'rgba(148,163,184,0.16)':(sv.running?'rgba(241,100,42,0.18)':'rgba(45,212,191,0.14)')};color:${sv.disabled?'#94a3b8':(sv.running?'#ff9e70':'#4ade80')}">${sv.disabled ? 'Disabled' : (sv.running ? 'Running' : 'Stopped')}</span>
+            </div>
+            <div class="desc">${escapeHtml(sv.desc)}</div>
+          </div>
+          <label class="switch"><input type="checkbox" data-pcsvc="${escapeAttr(sv.name)}" ${PC_OPT_SEL.services[sv.name]?'checked':''}/><span class="track"></span></label>
+        </div>
+      `).join('')}
+    </div>
+  `;
+
+  root.querySelectorAll('input[data-pcopt]').forEach(i => {
+    i.onchange = () => {
+      PC_OPT_SEL[i.dataset.pcopt] = i.checked;
+      if (i.dataset.pcopt === 'flush_dns') PC_OPT_SEL.trim_ram = i.checked;
+    };
+  });
+  root.querySelectorAll('input[data-pcsvc]').forEach(i => {
+    i.onchange = () => { PC_OPT_SEL.services[i.dataset.pcsvc] = i.checked; renderOptimize(root); };
+  });
+  const sb = document.getElementById('pcScanBtn');
+  if (sb) sb.onclick = () => { PC_SCANNING = true; renderOptimize(root); post('scan_pc', {}); };
+  const rb = document.getElementById('pcRestoreBtn');
+  if (rb) rb.onclick = () => { PC_OPT_RUNNING = true; renderOptimize(root); post('restore_services', {}); };
+  const ob = document.getElementById('pcOptBtn');
+  if (ob) ob.onclick = () => {
+    PC_OPT_RUNNING = true;
+    PC_OPT_RESULT = null;
+    const disable_services = Object.entries(PC_OPT_SEL.services).filter(([,v]) => !!v).map(([k]) => k);
+    renderOptimize(root);
+    post('optimize_pc', {
+      opt_options: {
+        clean_user_temp: !!PC_OPT_SEL.clean_user_temp,
+        clean_win_temp: !!PC_OPT_SEL.clean_win_temp,
+        clean_prefetch: !!PC_OPT_SEL.clean_prefetch,
+        clean_crash_dumps: !!PC_OPT_SEL.clean_crash_dumps,
+        flush_dns: !!PC_OPT_SEL.flush_dns,
+        trim_ram: !!PC_OPT_SEL.trim_ram,
+        high_perf_power: !!PC_OPT_SEL.high_perf_power,
+        disable_services
+      }
+    });
+  };
+}
+
 function renderPower(root) {
   const pw = STATE.cfg.power;
   const thr = pw.low_battery_threshold || 40;
@@ -4864,6 +5048,7 @@ function renderPower(root) {
       <div style="display:flex;gap:8px;align-items:center">
         <div class="seg">
           <button class="active" onclick="goTab('power')">Power</button>
+          <button onclick="goTab('optimize')">Optimize PC</button>
           <button onclick="goTab('about')">Updates &amp; About</button>
         </div>
         <button class="glass-btn" style="color:#fb7185;border-color:rgba(251,113,133,0.35)" onclick="post('quit')">Quit Engine</button>
@@ -4946,6 +5131,7 @@ function renderAbout(root) {
       </div>
       <div class="seg">
         <button onclick="goTab('power')">Power</button>
+        <button onclick="goTab('optimize')">Optimize PC</button>
         <button class="active" onclick="goTab('about')">Updates &amp; About</button>
       </div>
     </div>

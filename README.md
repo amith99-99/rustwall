@@ -9,12 +9,17 @@ Built for **near-zero RAM overhead**, **smooth 60 FPS GPU rendering**, and **uni
 ## Download & Install (Windows 10/11)
 
 Grab the latest release from [GitHub Releases](https://github.com/amith99-99/rustwall/releases/latest):
-- **`RustWall-Setup-v2.11.0.exe`** — Recommended installer (Start Menu, Desktop shortcut, optional Start with Windows, clean uninstaller)
+- **`RustWall-Setup-v2.12.0.exe`** — Recommended installer (Start Menu, Desktop shortcut, optional Start with Windows, clean uninstaller)
 - **`RustWall.exe`** — Standalone portable executable
 
 ---
 
-## What's New in v2.11.0
+## What's New in v2.12.0
+- **Optimize PC & Cleanup (`src/optimizer.rs` + Studio `Optimize PC` Tab):**
+  - Live Windows system scanner showing physical RAM usage, junk sizes (`%TEMP%`, `C:\Windows\Temp`, `C:\Windows\Prefetch`, `Local\CrashDumps`), and status of optional background services.
+  - 1-click **Optimize PC Now** cleans temp & prefetch leftovers safely, flushes DNS resolver cache, trims memory working sets, and optionally disables non-essential telemetry/bloat services (`DiagTrack`, `SysMain`, `WSearch`, `WerSvc`, `MapsBroker`, `lfsvc`, `dmwappushservice`, `RetailDemo`) with **Restore Services** to revert anytime.
+
+## Previously in v2.11.0
 - **Minimal Glassmorphism UI Redesign (Light/Dark) & Pure-Text Widgets (PR #2):**
   - Updated Studio glassmorphism theme (Light & Dark modes) and refined pure-text desktop widgets across the Direct2D/DirectWrite renderer and interactive overlay.
   - Includes `cargo run --release` quickstart documentation (PR #1).

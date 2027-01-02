@@ -5,6 +5,7 @@ mod discover;
 mod engine;
 mod icon;
 mod ipc;
+mod optimizer;
 mod ui;
 mod updater;
 mod win;

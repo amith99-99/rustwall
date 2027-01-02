@@ -6,6 +6,7 @@ use crate::config::{AppConfig, WallpaperItem, WallpaperKind};
 use crate::discover::{self, DiscoverItem};
 use crate::icon;
 use crate::ipc::{self, IpcCommand};
+use crate::optimizer::{self, OptimizeOptions, OptimizeReport, PcScanReport};
 use crate::updater::{self, UpdateInfo};
 use crate::win::autostart;
 use crate::win::monitors;
@@ -34,6 +35,9 @@ enum UserEvent {
     UpdateInstallResult(Result<String, String>),
     DiscoverResult(Result<Vec<DiscoverItem>, String>),
     DownloadResult(Result<(std::path::PathBuf, String), String>),
+    PcScanDone(PcScanReport),
+    OptimizeDone(OptimizeReport),
+    RestoreServicesDone(Result<String, String>),
 }
 
 #[derive(Deserialize)]
@@ -68,6 +72,8 @@ struct UiMsg {
     url: Option<String>,
     #[serde(default)]
     title: Option<String>,
+    #[serde(default)]
+    opt_options: Option<OptimizeOptions>,
 }
 
 fn set_titlebar_theme(hwnd_raw: isize, is_dark: bool) {
@@ -422,6 +428,24 @@ pub fn run_ui() {
                 };
                 let _ = webview.evaluate_script(&js);
             }
+            Event::UserEvent(UserEvent::PcScanDone(rep)) => {
+                let j = serde_json::to_string(&rep).unwrap_or_else(|_| "null".to_string());
+                let _ = webview.evaluate_script(&format!("window.__RUSTWALL_PC_SCAN__({j});"));
+            }
+            Event::UserEvent(UserEvent::OptimizeDone(rep)) => {
+                let j = serde_json::to_string(&rep).unwrap_or_else(|_| "null".to_string());
+                let _ = webview.evaluate_script(&format!("window.__RUSTWALL_PC_OPT__({j});"));
+            }
+            Event::UserEvent(UserEvent::RestoreServicesDone(res)) => {
+                let (ok, msg) = match res {
+                    Ok(m) => (true, m),
+                    Err(e) => (false, e),
+                };
+                let j = serde_json::to_string(&msg).unwrap_or_default();
+                let _ = webview.evaluate_script(&format!(
+                    "window.__RUSTWALL_PC_RESTORE__({{ok:{ok}, message:{j}}});"
+                ));
+            }
             Event::UserEvent(UserEvent::UpdateInstallResult(res)) => {
                 match res {
                     Ok(msg) => {
@@ -667,6 +691,32 @@ pub fn run_ui() {
                                 "window.__RUSTWALL_TOAST__('Desktop widgets locked & saved!');",
                             );
                         }
+                    }
+                    "scan_pc" => {
+                        let p = proxy_disc.clone();
+                        std::thread::spawn(move || {
+                            let rep = optimizer::scan_pc_health();
+                            let _ = p.send_event(UserEvent::PcScanDone(rep));
+                        });
+                    }
+                    "optimize_pc" => {
+                        let opts = msg.opt_options.unwrap_or_default();
+                        let p = proxy_disc.clone();
+                        std::thread::spawn(move || {
+                            let rep = optimizer::run_optimize(&opts);
+                            let _ = p.send_event(UserEvent::OptimizeDone(rep));
+                            let scan = optimizer::scan_pc_health();
+                            let _ = p.send_event(UserEvent::PcScanDone(scan));
+                        });
+                    }
+                    "restore_services" => {
+                        let p = proxy_disc.clone();
+                        std::thread::spawn(move || {
+                            let res = optimizer::restore_default_services();
+                            let _ = p.send_event(UserEvent::RestoreServicesDone(res));
+                            let scan = optimizer::scan_pc_health();
+                            let _ = p.send_event(UserEvent::PcScanDone(scan));
+                        });
                     }
                     "quit" => {
                         ipc::send_command(&IpcCommand::Exit);
