@@ -2583,7 +2583,12 @@ window.__RUSTWALL_DISCOVER__ = function(res) {
 
 window.__RUSTWALL_THUMB__ = function(id, url) {
   THUMBS[id] = url;
-  document.querySelectorAll(`img[data-thumb="${CSS.escape(id)}"]`).forEach(img => { img.src = url; });
+  const imgs = document.querySelectorAll(`img[data-thumb="${CSS.escape(id)}"]`);
+  if (imgs.length > 0) {
+    imgs.forEach(img => { img.src = url; });
+  } else if (CURRENT_TAB === 'all' || CURRENT_TAB === 'local') {
+    render();
+  }
 };
 
 window.__RUSTWALL_TOAST__ = function(msg) {

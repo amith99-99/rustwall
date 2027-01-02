@@ -11,7 +11,7 @@ use crate::win::autostart;
 use crate::win::monitors;
 use serde::Deserialize;
 use std::collections::HashMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use tao::dpi::LogicalSize;
 use tao::event::{Event, WindowEvent};
 use tao::event_loop::{ControlFlow, EventLoopBuilder};
@@ -80,14 +80,130 @@ fn enable_dark_titlebar(hwnd_raw: isize) {
     }
 }
 
+fn thumb_cache_path(id: &str) -> PathBuf {
+    let base = std::env::var_os("APPDATA")
+        .map(PathBuf::from)
+        .unwrap_or_else(std::env::temp_dir);
+    let safe_id: String = id
+        .chars()
+        .map(|c| if c.is_ascii_alphanumeric() || c == '_' || c == '-' { c } else { '_' })
+        .collect();
+    base.join("RustWall").join("thumbs").join(format!("{safe_id}.jpg"))
+}
+
+fn extract_video_thumb_jpeg(path: &Path) -> Option<Vec<u8>> {
+    use windows::core::PCWSTR;
+    use windows::Win32::Foundation::SIZE;
+    use windows::Win32::Graphics::Gdi::{
+        CreateCompatibleDC, DeleteDC, DeleteObject, GetDIBits, GetObjectW, BITMAP, BITMAPINFO,
+        BITMAPINFOHEADER, BI_RGB, DIB_RGB_COLORS,
+    };
+    use windows::Win32::UI::Shell::{
+        IShellItemImageFactory, SHCreateItemFromParsingName, SIIGBF_BIGGERSIZEOK,
+        SIIGBF_THUMBNAILONLY,
+    };
+
+    unsafe {
+        let mut wide: Vec<u16> = path.to_string_lossy().encode_utf16().collect();
+        wide.push(0);
+        let factory: IShellItemImageFactory =
+            SHCreateItemFromParsingName(PCWSTR(wide.as_ptr()), None).ok()?;
+        let hbmp = factory
+            .GetImage(
+                SIZE { cx: 320, cy: 200 },
+                SIIGBF_THUMBNAILONLY | SIIGBF_BIGGERSIZEOK,
+            )
+            .ok()?;
+
+        let mut bm = BITMAP::default();
+        if GetObjectW(
+            hbmp,
+            std::mem::size_of::<BITMAP>() as i32,
+            Some(&mut bm as *mut _ as *mut _),
+        ) == 0
+            || bm.bmWidth <= 0
+            || bm.bmHeight <= 0
+        {
+            let _ = DeleteObject(hbmp);
+            return None;
+        }
+
+        let w = bm.bmWidth as u32;
+        let h = bm.bmHeight as u32;
+        let mut bmi = BITMAPINFO {
+            bmiHeader: BITMAPINFOHEADER {
+                biSize: std::mem::size_of::<BITMAPINFOHEADER>() as u32,
+                biWidth: bm.bmWidth,
+                biHeight: -bm.bmHeight, // top-down
+                biPlanes: 1,
+                biBitCount: 32,
+                biCompression: BI_RGB.0,
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        let mut bgra = vec![0u8; (w * h * 4) as usize];
+        let hdc = CreateCompatibleDC(None);
+        let rows = GetDIBits(
+            hdc,
+            hbmp,
+            0,
+            h,
+            Some(bgra.as_mut_ptr() as *mut _),
+            &mut bmi,
+            DIB_RGB_COLORS,
+        );
+        let _ = DeleteDC(hdc);
+        let _ = DeleteObject(hbmp);
+        if rows == 0 {
+            return None;
+        }
+
+        let mut rgb = image::RgbImage::new(w, h);
+        for y in 0..h {
+            for x in 0..w {
+                let i = ((y * w + x) * 4) as usize;
+                rgb.put_pixel(x, y, image::Rgb([bgra[i + 2], bgra[i + 1], bgra[i]]));
+            }
+        }
+        let mut buf = Vec::new();
+        let mut cursor = std::io::Cursor::new(&mut buf);
+        image::DynamicImage::ImageRgb8(rgb)
+            .thumbnail(320, 200)
+            .to_rgb8()
+            .write_to(&mut cursor, image::ImageFormat::Jpeg)
+            .ok()?;
+        Some(buf)
+    }
+}
+
 fn generate_thumb_url(item: &WallpaperItem) -> Option<String> {
-    if !matches!(item.kind, WallpaperKind::Image | WallpaperKind::Gif) {
+    if !matches!(
+        item.kind,
+        WallpaperKind::Image | WallpaperKind::Gif | WallpaperKind::Video
+    ) {
         return None;
     }
     let path = Path::new(&item.path);
     if !path.exists() {
         return None;
     }
+
+    if item.kind == WallpaperKind::Video {
+        let cache = thumb_cache_path(&item.id);
+        if let Ok(cached) = std::fs::read(&cache) {
+            if !cached.is_empty() {
+                return Some(format!("data:image/jpeg;base64,{}", icon::encode_base64(&cached)));
+            }
+        }
+        let buf = extract_video_thumb_jpeg(path)?;
+        if let Some(parent) = cache.parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        let _ = std::fs::write(&cache, &buf);
+        return Some(format!("data:image/jpeg;base64,{}", icon::encode_base64(&buf)));
+    }
+
     let img = image::ImageReader::open(path)
         .ok()?
         .with_guessed_format()
