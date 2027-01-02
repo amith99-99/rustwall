@@ -3172,7 +3172,6 @@ function renderDiscover(root) {
     ['Pinterest 8K', 'https://www.pinterest.com/ideas/ultra-8k-wallpaper'],
     ['Magnific 8K', 'https://www.magnific.com/free-photos-vectors/8k-wallpaper'],
   ];
-  const quickTags = ['8k', 'cyberpunk', 'dark amoled', 'nature', 'mountains', 'space', 'cars', 'minimal', 'sunset'];
   const needsSearch = ['wallhaven', 'motionbgs', 'openverse', 'nasa', 'pexels', 'unsplash'].includes(DISCOVER_SOURCE);
   const canLoadMore = discCanPaginate(DISCOVER_SOURCE);
 
@@ -3204,7 +3203,7 @@ function renderDiscover(root) {
 
       <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
         ${needsSearch ? `
-          <input class="search-input" id="discSearch" style="max-width:240px;height:30px;padding:0 12px" placeholder="Search 4K, cyberpunk, cars, anime…" value="${escapeAttr(DISCOVER_QUERY)}"/>
+          <input class="search-input" id="discSearch" style="max-width:240px;height:30px;padding:0 12px" placeholder="Search 4K, cyberpunk, cars, nature…" value="${escapeAttr(DISCOVER_QUERY)}"/>
         ` : ''}
         <button class="btn-primary" id="discGoBtn" style="height:30px;padding:0 14px;font-size:12px">${DISCOVER_LOADING ? 'Loading…' : 'Search'}</button>
 
@@ -3230,12 +3229,6 @@ function renderDiscover(root) {
           </div>
         ` : ''}
       </div>
-
-      ${needsSearch ? `
-        <div class="chip-row">
-          ${quickTags.map(t => `<button class="chip ${DISCOVER_QUERY.toLowerCase()===t?'active':''}" data-dtag="${t}" style="${(DISCOVER_HIDE_ANIME && t==='anime')?'opacity:.35;pointer-events:none':''}">${t}</button>`).join('')}
-        </div>
-      ` : ''}
 
       <details style="border-top:1px solid rgba(255,255,255,0.06);padding-top:7px">
         <summary style="cursor:pointer;font-size:10.5px;color:var(--text-3);font-weight:600;letter-spacing:.05em;list-style:none">MORE 8K WEBSITES (${extSites.length}) <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" style="vertical-align:-1px;margin-left:3px"><polyline points="6 9 12 15 18 9"/></svg></summary>
