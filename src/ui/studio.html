@@ -1,5 +1,5 @@
 ﻿<!DOCTYPE html>
-<html lang="en" class="light">
+<html lang="en">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -2348,7 +2348,7 @@ let DISCOVER_SOURCE = 'wallhaven';
 let DISCOVER_QUERY = '';
 let DISCOVER_SORT = 'top';
 let DISCOVER_CAT = 'all';
-let DISCOVER_RES = 'any';
+let DISCOVER_RES = '4k';
 let DISCOVER_HIDE_ANIME = false;
 let DISCOVER_PAGE = 1;
 let DISCOVER_APPEND = false;
@@ -3172,7 +3172,7 @@ function renderDiscover(root) {
     ['Pinterest 8K', 'https://www.pinterest.com/ideas/ultra-8k-wallpaper'],
     ['Magnific 8K', 'https://www.magnific.com/free-photos-vectors/8k-wallpaper'],
   ];
-  const quickTags = ['8k', 'cyberpunk', 'dark amoled', 'nature', 'mountains', 'space', 'cars', 'anime', 'minimal', 'sunset'];
+  const quickTags = ['8k', 'cyberpunk', 'dark amoled', 'nature', 'mountains', 'space', 'cars', 'minimal', 'sunset'];
   const needsSearch = ['wallhaven', 'motionbgs', 'openverse', 'nasa', 'pexels', 'unsplash'].includes(DISCOVER_SOURCE);
   const canLoadMore = discCanPaginate(DISCOVER_SOURCE);
 
@@ -5252,7 +5252,7 @@ function applyStudioTheme(mode) {
   try { localStorage.setItem('rw_theme_mode', isLight ? 'light' : 'dark'); } catch {}
   try { post('set_ui_theme', { enabled: !isLight }); } catch {}
 }
-applyStudioTheme((() => { try { return localStorage.getItem('rw_theme_mode') || 'light'; } catch { return 'light'; } })());
+applyStudioTheme((() => { try { return localStorage.getItem('rw_theme_mode') || 'dark'; } catch { return 'dark'; } })());
 const _ttb = document.getElementById('themeToggleBtn');
 if (_ttb) _ttb.onclick = () => applyStudioTheme(document.documentElement.classList.contains('light') ? 'dark' : 'light');
 
